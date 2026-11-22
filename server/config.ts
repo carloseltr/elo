@@ -24,6 +24,7 @@ export type ServerConfig = {
   serveWeb: boolean;
   mail: MailConfig;
   appLinks: AppLinksConfig;
+  stores: { appStore: string | null; playStore: string | null };
 };
 
 export class ConfigError extends Error {
@@ -91,6 +92,17 @@ export function loadConfig(
   const port = Number(env.PORT || 4173);
   if (!Number.isInteger(port) || port <= 0) problems.push("PORT inválida.");
 
+  for (const name of ["APP_STORE_URL", "PLAY_STORE_URL"])
+    if (env[name] && !/^https:\/\//.test(env[name]!))
+      problems.push(`${name} deve usar HTTPS.`);
+  for (const id of list(env.APPLE_APP_IDS))
+    if (!/^[A-Z0-9]{10}\.[A-Za-z0-9.-]+$/.test(id))
+      problems.push(
+        `APPLE_APP_IDS inválido (use EQUIPE.identificador): ${id}.`,
+      );
+  for (const fp of list(env.ANDROID_SHA256_CERT_FINGERPRINTS))
+    if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(fp))
+      problems.push(`Impressão digital SHA-256 inválida: ${fp}.`);
   if (production) {
     if (demoMode)
       problems.push(
@@ -126,6 +138,10 @@ export function loadConfig(
     allowedOrigins: [...new Set([...NATIVE_ORIGINS, ...extraOrigins])],
     serveWeb: !production,
     mail,
+    stores: {
+      appStore: env.APP_STORE_URL || null,
+      playStore: env.PLAY_STORE_URL || null,
+    },
     appLinks: {
       appleAppIds: list(env.APPLE_APP_IDS),
       androidPackage: env.ANDROID_PACKAGE || null,

@@ -23,6 +23,7 @@ import {
 import { authRoutes, setSessionCookie } from "./auth/routes";
 import { createMailer, type Mailer } from "./auth/mailer";
 import { NATIVE_ORIGINS } from "./config";
+import { appLinkRoutes, landingRoutes } from "./links";
 import {
   HttpError,
   requireIdentity,
@@ -170,6 +171,20 @@ export function createApp(options: AppOptions) {
   app.use("/api", (_q, _s, next) =>
     next(new HttpError(404, "Recurso não encontrado.")),
   );
+  app.use(
+    appLinkRoutes(
+      options.appLinks ?? {
+        appleAppIds: [],
+        androidPackage: null,
+        androidFingerprints: [],
+      },
+    ),
+  );
+  // Somente API (produção): página leve para links do culto, sem a interface web.
+  if (options.serveWeb === false)
+    app.use(
+      landingRoutes(options.stores ?? { appStore: null, playStore: null }),
+    );
   app.use((error: unknown, _q: Request, s: Response, _n: NextFunction) => {
     if (
       error instanceof SyntaxError &&

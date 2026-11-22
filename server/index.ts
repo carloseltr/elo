@@ -32,4 +32,9 @@ const server = app.listen(config.port, config.host, () =>
     `Elo (${config.env}${config.demoMode ? ", demonstração" : ""}) em http://${config.host}:${config.port}`,
   ),
 );
-process.on("SIGTERM", () => server.close(() => process.exit(0)));
+process.on("SIGTERM", () => {
+  server.close(() => process.exit(0));
+  // Conexões do culto (SSE) ficam abertas: encerrá-las para concluir a parada.
+  server.closeAllConnections();
+  setTimeout(() => process.exit(0), 5000).unref();
+});

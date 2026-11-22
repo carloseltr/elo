@@ -23,6 +23,18 @@ npm run start:demo
 
 Pare o servidor anterior com Control+C antes de iniciar outro na mesma porta. A instalação depende do navegador; quando disponível aparece “Instalar Elo”. Em alguns navegadores, use a opção de adicionar à tela inicial. A instalação em celulares fora de localhost exige hospedagem HTTPS.
 
+## Apps iOS e Android (em preparação)
+
+O Elo será distribuído somente pela App Store e pelo Google Play. Os projetos Capacitor ficam em `ios/` e `android/`; a interface e o catálogo bíblico vão dentro do pacote e falam com a API online por HTTPS. Os builds dos apps nunca exibem perfis de demonstração e usam entrada por e-mail com código.
+
+```sh
+VITE_API_BASE_URL=https://sua-api ELO_CHANNEL=production npm run build:native
+npm run cap:open:ios      # requer Xcode
+npm run cap:open:android  # requer Android Studio e JDK
+```
+
+Ainda não há binários assinados nem publicação. Pendências e decisões: `docs/mobile/lojas.md`. Implantação da API: `docs/mobile/implantacao.md`. Progresso: `docs/mobile/PROGRESSO.md`.
+
 ## Roteiro de demonstração
 
 1. Abra o aplicativo como visitante e entre em “Culto ao vivo”. Código inicial: **ELO123**.
@@ -68,7 +80,10 @@ npm test
 npm run build
 npm run test:e2e
 ELO_E2E_PROD=1 npm run test:e2e
+npm run test:e2e:native
 ```
+
+O último comando compila a interface como app, serve-a em outra origem e a conecta à API por CORS e token, como no Capacitor.
 
 Os testes de navegador usam o Google Chrome instalado (`channel: chrome`) e uma API local na porta 4174. Cada execução tem seu próprio banco de dados. O último comando usa a compilação de produção para testar o service worker e a leitura sem rede. O teste de latência compara publicação e exibição em dois contextos no computador local; não constitui garantia de latência na internet.
 

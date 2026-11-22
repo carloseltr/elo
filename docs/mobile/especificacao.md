@@ -54,7 +54,7 @@ Regras:
 ## Implantação da API
 
 - `Dockerfile` neutro de provedor (Node 24), `HOST=0.0.0.0`, banco SQLite em volume (`DB_PATH=/data/elo.sqlite`), **instância única** (os ouvintes SSE ficam em memória).
-- `GET /.well-known/apple-app-site-association` e `/.well-known/assetlinks.json` gerados a partir de variáveis (`APPLE_TEAM_ID`, `ANDROID_SHA256_CERT_FINGERPRINTS`); 404 enquanto não configurados.
+- `GET /.well-known/apple-app-site-association` e `/.well-known/assetlinks.json` gerados a partir de variáveis (`APPLE_APP_IDS`, `ANDROID_PACKAGE`, `ANDROID_SHA256_CERT_FINGERPRINTS`); 404 enquanto não configurados.
 - Página leve `/culto/:codigo` no domínio da API para quem ainda não tem o app (código e instrução), sem servir a SPA.
 - Nada é publicado nem contratado sem o proprietário.
 
