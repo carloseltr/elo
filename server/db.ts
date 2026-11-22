@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync,mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import {lookupCatalogItem} from './library/catalog';
 export function openDb(path:string){
  if(path!==':memory:') mkdirSync(dirname(path),{recursive:true});
  const db=new DatabaseSync(path);db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));return db;
@@ -12,7 +13,7 @@ export function seedDb(db:DB){
  for(const c of churches)db.prepare('INSERT INTO churches VALUES (?,?)').run(c.id,JSON.stringify(c));
  for(const [id,name] of [['admin','Pr. André Lima'],['operator','Marina Costa'],['member','Lucas Oliveira'],['guest','Visitante de exemplo'],['other','Ana Ribeiro'],['leader','Rafael Santos']])db.prepare('INSERT INTO users VALUES (?,?)').run(id,name);
  for(const [id,church,roles,prayer] of [['admin','esperanca',['admin','operator','editor','member'],1],['operator','esperanca',['operator','member'],0],['member','esperanca',['member'],0],['leader','esperanca',['group_leader','member'],0],['other','caminho',['admin','member'],1]] as [string,string,string[],number][])db.prepare('INSERT INTO memberships VALUES (?,?,?,?,?)').run(id,church,'approved',JSON.stringify(roles),prayer);
- db.prepare('INSERT INTO worship VALUES (?,?,?,?,?,?,?,?)').run('culto-esperanca','esperanca','ELO123','Culto de celebração','live',0,'admin',JSON.stringify({id:'joao-15-5',kind:'scripture',reference:'João 15:5',text:null,sourceLabel:'Referência bíblica • catálogo demonstrativo',licenseStatus:'reference_only'}));
+ db.prepare('INSERT INTO worship VALUES (?,?,?,?,?,?,?,?)').run('culto-esperanca','esperanca','ELO123','Culto de celebração','live',0,'admin',JSON.stringify(lookupCatalogItem('joao-15-5')));
  const content=[
  {id:'estudo-permanecer',kind:'studies',title:'O que significa permanecer em Jesus?',category:'Estudo bíblico',reference:'João 15:1–8',body:'Jesus usa a imagem da videira e dos ramos para falar de uma vida ligada a ele. O ramo não produz fruto sozinho: precisa permanecer unido à videira.\n\nPermanecer envolve ouvir a Palavra, cultivar a oração e praticar o amor nas relações diárias. Isso não é uma competição por desempenho espiritual, mas um convite à dependência e à constância.\n\nLeia João 15:1–8 na sua Bíblia. Observe quem é a videira, quem são os ramos e qual é o papel do Pai. Depois, anote: que hábito pode ajudar você a cultivar essa relação nesta semana?\n\nConverse com a liderança da sua igreja sobre dúvidas de interpretação. Este comentário original de demonstração não substitui o texto bíblico.',author:'Equipe editorial · exemplo',status:'published'},
  {id:'devocional-presenca',kind:'studies',title:'Comece o dia com presença',category:'Devocional',reference:'Salmos 46:10',body:'Antes de iniciar suas tarefas, reserve alguns minutos para silenciar e orar. Leia Salmos 46 na sua Bíblia e observe como o texto descreve Deus como refúgio.\n\nReflita: o que tem ocupado seus pensamentos? Apresente a Deus uma preocupação e escolha uma atitude concreta de confiança para hoje.\n\nOração sugerida: Senhor, ajuda-me a reconhecer tua presença e a agir com sabedoria e amor. Amém.\n\nReflexão original criada para a demonstração.',author:'Equipe editorial · exemplo',status:'published'},

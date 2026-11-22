@@ -2,6 +2,8 @@ import express,{type Request,type Response,type NextFunction} from 'express';
 import {randomBytes} from 'node:crypto';
 import {z} from 'zod';
 import {openDb,seedDb} from './db';
+import {worshipRoutes} from './worship/routes';
+import {libraryRoutes} from './library/routes';
 import {getIdentity,tokenFrom} from './auth/session';
 import {HttpError,requireIdentity,requireRole,getMembership} from './auth/authorization';
 export function createApp(options:{dbPath:string;demoMode:boolean}){
@@ -37,10 +39,8 @@ export function createApp(options:{dbPath:string;demoMode:boolean}){
   s.json(db.prepare('SELECT user_id,display_name FROM memberships JOIN users ON users.id=memberships.user_id WHERE church_id=?').all(church).map(r=>({...getMembership(db,String(r.user_id),church),displayName:r.display_name})));
  });
  app.post('/api/churches/:churchId/memberships',(q,s)=>{requireRole(db,getIdentity(db,q),String(q.params.churchId),['admin']);s.json({ok:true});});
- app.post('/api/churches/:churchId/worship',(q,s)=>{requireRole(db,getIdentity(db,q),String(q.params.churchId),['operator']);s.status(501).json({error:{message:'Sessão ainda não criada.'}});});
- app.get('/api/worship/by-code/:code',(q,s)=>{
-  const row=db.prepare('SELECT * FROM worship WHERE code=?').get(String(q.params.code).trim().toUpperCase());if(!row)throw new HttpError(404,'Código de culto não encontrado.');s.json(row);
- });
+ app.use('/api',worshipRoutes(db));
+ app.use('/api',libraryRoutes());
  app.get('/api/me/notes',(q,s)=>{requireIdentity(getIdentity(db,q));s.json([]);});
  app.use('/api',(_q,_s,next)=>next(new HttpError(404,'Recurso não encontrado.')));
  app.use((error:unknown,_q:Request,s:Response,_n:NextFunction)=>{
