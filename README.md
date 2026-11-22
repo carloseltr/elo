@@ -18,7 +18,7 @@ Para testar a instalação PWA e a leitura offline, use a versão compilada:
 
 ```sh
 npm run build
-npm run start
+npm run start:demo
 ```
 
 Pare o servidor anterior com Control+C antes de iniciar outro na mesma porta. A instalação depende do navegador; quando disponível aparece “Instalar Elo”. Em alguns navegadores, use a opção de adicionar à tela inicial. A instalação em celulares fora de localhost exige hospedagem HTTPS.
@@ -51,7 +51,7 @@ O QR Code aponta para o endereço aberto no navegador. Um endereço `127.0.0.1` 
 
 ## Limites da demonstração
 
-- Não habilitar `DEMO_MODE=true` para uso público com dados reais. Os perfis conhecidos deliberadamente permitem explorar funções de exemplo.
+- `DEMO_MODE` vem desligado por padrão; `npm run dev` e `npm run start:demo` o ativam explicitamente. O servidor recusa iniciar com `ELO_ENV=production` e `DEMO_MODE=true`. Os perfis conhecidos deliberadamente permitem explorar funções de exemplo.
 - Sem cadastro público, recuperação de senha ou autenticação para igrejas reais. `DEMO_MODE=false` desabilita a seleção de perfis, mas não configura por si só um provedor de identidade.
 - Catálogo bíblico parcial, com 6 capítulos: João 3 e 15, Salmos 23 e 46, Mateus 6 e Tiago 1.
 - Cinco referências da Harpa, sem letras. Não representa hinário completo.

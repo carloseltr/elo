@@ -1,23 +1,35 @@
 import { createApp } from "./app";
 import { resolve } from "node:path";
 import express from "express";
-const port = Number(process.env.PORT || 4173);
-const app = createApp({
-  dbPath: process.env.DB_PATH || "data/elo.sqlite",
-  demoMode: process.env.DEMO_MODE !== "false",
-});
-if (process.env.NODE_ENV === "production") {
+import { loadConfig, ConfigError } from "./config";
+
+let config;
+try {
+  config = loadConfig();
+} catch (error) {
+  if (error instanceof ConfigError) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  throw error;
+}
+const app = createApp(config);
+if (!config.serveWeb) {
+  // Produção: somente API. Os apps levam a interface dentro do pacote.
+} else if (process.env.NODE_ENV === "production") {
   app.use(express.static(resolve("dist")));
   app.use((_req, res) => res.sendFile(resolve("dist/index.html")));
 } else {
   const { createServer } = await import("vite");
   const vite = await createServer({
-    server: { middlewareMode: true, hmr: { port: port + 10000 } },
+    server: { middlewareMode: true, hmr: { port: config.port + 10000 } },
     appType: "spa",
   });
   app.use(vite.middlewares);
 }
-const server = app.listen(port, "127.0.0.1", () =>
-  console.log(`Elo disponível em http://127.0.0.1:${port}`),
+const server = app.listen(config.port, config.host, () =>
+  console.log(
+    `Elo (${config.env}${config.demoMode ? ", demonstração" : ""}) em http://${config.host}:${config.port}`,
+  ),
 );
 process.on("SIGTERM", () => server.close(() => process.exit(0)));

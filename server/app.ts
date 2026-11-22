@@ -6,6 +6,7 @@ import express, {
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { openDb, seedDb } from "./db";
+import type { ServerConfig } from "./config";
 import { worshipRoutes } from "./worship/routes";
 import { libraryRoutes } from "./library/routes";
 import { contentRoutes } from "./community/content";
@@ -19,12 +20,15 @@ import {
   requireRole,
   getMembership,
 } from "./auth/authorization";
-export function createApp(options: { dbPath: string; demoMode: boolean }) {
+export type AppOptions = Pick<ServerConfig, "dbPath" | "demoMode"> &
+  Partial<Omit<ServerConfig, "dbPath" | "demoMode">>;
+export function createApp(options: AppOptions) {
   const db = openDb(options.dbPath);
   if (options.demoMode) seedDb(db);
   const app = express();
   app.locals.db = db;
   app.disable("x-powered-by");
+  app.set("trust proxy", options.trustProxy ?? false);
   app.use(express.json({ limit: "64kb" }));
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");

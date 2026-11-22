@@ -1,0 +1,135 @@
+export const NATIVE_ORIGINS = ["capacitor://localhost", "https://localhost"];
+
+export type MailConfig =
+  | { transport: "none" }
+  | { transport: "log" }
+  | { transport: "file"; outboxPath: string }
+  | { transport: "smtp"; smtpUrl: string; from: string };
+
+export type AppLinksConfig = {
+  appleAppIds: string[];
+  androidPackage: string | null;
+  androidFingerprints: string[];
+};
+
+export type ServerConfig = {
+  env: "development" | "production";
+  demoMode: boolean;
+  host: string;
+  port: number;
+  dbPath: string;
+  trustProxy: string | number | boolean;
+  publicBaseUrl: string | null;
+  allowedOrigins: string[];
+  serveWeb: boolean;
+  mail: MailConfig;
+  appLinks: AppLinksConfig;
+};
+
+export class ConfigError extends Error {
+  constructor(public problems: string[]) {
+    super(
+      "Configuração inválida para iniciar o Elo:\n- " + problems.join("\n- "),
+    );
+  }
+}
+
+const list = (value?: string) =>
+  (value || "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+
+function parseTrustProxy(value?: string): string | number | boolean {
+  if (!value || value === "false") return false;
+  if (value === "true") return true;
+  if (/^\d+$/.test(value)) return Number(value);
+  return value;
+}
+
+function isOrigin(value: string) {
+  try {
+    const url = new URL(value);
+    return url.origin === value || value === "capacitor://localhost";
+  } catch {
+    return false;
+  }
+}
+
+/** Lê e valida a configuração. Em produção, recusa qualquer requisito ausente. */
+export function loadConfig(
+  env: Record<string, string | undefined> = process.env,
+): ServerConfig {
+  const production = env.ELO_ENV === "production";
+  const problems: string[] = [];
+  const demoMode = env.DEMO_MODE === "true";
+  const transport = env.MAIL_TRANSPORT || "none";
+  let mail: MailConfig;
+  if (transport === "smtp")
+    mail = {
+      transport,
+      smtpUrl: env.SMTP_URL || "",
+      from: env.MAIL_FROM || "",
+    };
+  else if (transport === "file")
+    mail = {
+      transport,
+      outboxPath: env.MAIL_OUTBOX_PATH || "data/outbox.jsonl",
+    };
+  else if (transport === "log" || transport === "none") mail = { transport };
+  else {
+    problems.push(`MAIL_TRANSPORT desconhecido: ${transport}.`);
+    mail = { transport: "none" };
+  }
+  const extraOrigins = list(env.ALLOWED_ORIGINS);
+  for (const origin of extraOrigins)
+    if (!isOrigin(origin))
+      problems.push(`Origem inválida em ALLOWED_ORIGINS: ${origin}.`);
+  const publicBaseUrl = env.PUBLIC_BASE_URL?.replace(/\/+$/, "") || null;
+  if (publicBaseUrl && !/^https?:\/\/[^/]+$/.test(publicBaseUrl))
+    problems.push("PUBLIC_BASE_URL deve ser somente esquema e domínio.");
+  const port = Number(env.PORT || 4173);
+  if (!Number.isInteger(port) || port <= 0) problems.push("PORT inválida.");
+
+  if (production) {
+    if (demoMode)
+      problems.push(
+        "DEMO_MODE=true não é permitido com ELO_ENV=production: os perfis de demonstração não são autenticação.",
+      );
+    if (!publicBaseUrl?.startsWith("https://"))
+      problems.push("PUBLIC_BASE_URL HTTPS é obrigatório em produção.");
+    if (mail.transport !== "smtp")
+      problems.push(
+        "Produção exige MAIL_TRANSPORT=smtp para enviar os códigos de acesso.",
+      );
+    else {
+      if (!/^smtps?:\/\//.test(mail.smtpUrl))
+        problems.push("SMTP_URL ausente ou inválido.");
+      if (!/^[^@\s<>]+@[^@\s<>]+$|<[^@\s<>]+@[^@\s<>]+>$/.test(mail.from))
+        problems.push("MAIL_FROM ausente ou inválido.");
+    }
+    for (const origin of extraOrigins)
+      if (origin.startsWith("http://"))
+        problems.push(`Origem sem HTTPS não permitida em produção: ${origin}.`);
+    if (!env.DB_PATH)
+      problems.push("DB_PATH é obrigatório em produção (volume persistente).");
+  }
+  if (problems.length) throw new ConfigError(problems);
+  return {
+    env: production ? "production" : "development",
+    demoMode,
+    host: env.HOST || (production ? "0.0.0.0" : "127.0.0.1"),
+    port,
+    dbPath: env.DB_PATH || "data/elo.sqlite",
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
+    publicBaseUrl,
+    allowedOrigins: [...new Set([...NATIVE_ORIGINS, ...extraOrigins])],
+    serveWeb: !production,
+    mail,
+    appLinks: {
+      appleAppIds: list(env.APPLE_APP_IDS),
+      androidPackage: env.ANDROID_PACKAGE || null,
+      androidFingerprints: list(env.ANDROID_SHA256_CERT_FINGERPRINTS),
+    },
+  };
+}
