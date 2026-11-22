@@ -7,6 +7,15 @@ import {
   type ReactNode,
 } from "react";
 import { api, send } from "../shared/api";
+import { nativeBuild } from "../shared/platform";
+import {
+  clearRevocation,
+  forgetAll,
+  loadToken,
+  pendingRevocation,
+  retireToken,
+  saveToken,
+} from "../shared/authToken";
 import type { Me, Church, Role } from "../shared/contracts";
 type Session = {
   me: Me;
@@ -17,6 +26,11 @@ type Session = {
   setWorshipCode: (code: string | null, churchId?: string) => void;
   can: (...roles: Role[]) => boolean;
   login: (profile: string) => Promise<void>;
+  startEmail: (email: string) => Promise<void>;
+  /** Retorna true quando a conta ainda precisa de um nome de exibição. */
+  verifyEmail: (email: string, code: string) => Promise<boolean>;
+  updateName: (displayName: string) => Promise<void>;
+  deleteAccount: () => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   notify: (message: string) => void;
@@ -41,7 +55,9 @@ function readCachedChurches(): Church[] {
 }
 function readLastWorship(churchId: string): string | null {
   try {
-    const saved = JSON.parse(localStorage.getItem("elo-last-worship") || "null");
+    const saved = JSON.parse(
+      localStorage.getItem("elo-last-worship") || "null",
+    );
     return saved?.churchId === churchId && typeof saved.code === "string"
       ? saved.code
       : null;
@@ -68,23 +84,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   };
   const announce = () =>
     localStorage.setItem("elo-session-version", crypto.randomUUID());
+  // Revoga no servidor sessões encerradas sem rede (cookie no web, token retirado no app).
+  const revokePending = async () => {
+    if (localStorage.getItem("elo-pending-logout")) {
+      await api("/session", { method: "DELETE" });
+      localStorage.removeItem("elo-pending-logout");
+    }
+    const retired = await pendingRevocation();
+    if (retired) {
+      await api("/session", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + retired },
+      });
+      await clearRevocation();
+    }
+  };
   const refresh = async () => {
     const version = epoch.current;
-    if (localStorage.getItem("elo-pending-logout")) {
-      setMe(anonymous);
-      try {
-        await api("/session", { method: "DELETE" });
-        localStorage.removeItem("elo-pending-logout");
-      } catch {
-        return;
-      }
+    // No web o cookie continua válido até a revogação: não consultar /me antes dela.
+    const webPending = !!localStorage.getItem("elo-pending-logout");
+    if (webPending) setMe(anonymous);
+    try {
+      await revokePending();
+    } catch {
+      if (webPending) return;
     }
     const m = await api<Me>("/me");
     if (version === epoch.current) setMe(m);
   };
   useEffect(() => {
     Promise.all([
-      refresh(),
+      loadToken().then(refresh),
       api<Church[]>("/churches").then((list) => {
         setChurches(list);
         // Diretório público de igrejas: guardado para abrir o app sem rede.
@@ -149,12 +179,44 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       throw e;
     }
   };
-  const logout = async () => {
-    localStorage.setItem("elo-pending-logout", "1");
+  const startEmail = async (email: string) => {
+    await send("/auth/email/start", { email });
+  };
+  const verifyEmail = async (email: string, code: string) => {
     clearIdentity();
     try {
-      await api("/session", { method: "DELETE" });
+      const result = await send<{ token?: string; needsProfile: boolean }>(
+        "/auth/email/verify",
+        { email, code, client: nativeBuild ? "native" : "web" },
+      );
+      if (result.token) await saveToken(result.token);
       localStorage.removeItem("elo-pending-logout");
+      announce();
+      await refresh();
+      return result.needsProfile;
+    } catch (e) {
+      await refresh().catch(() => {});
+      throw e;
+    }
+  };
+  const updateName = async (displayName: string) => {
+    await send("/me", { displayName }, "PATCH");
+    await refresh();
+  };
+  const deleteAccount = async () => {
+    await send("/me", { confirm: true }, "DELETE");
+    await forgetAll();
+    localStorage.removeItem("elo-pending-logout");
+    clearIdentity();
+    announce();
+    notify("Sua conta e seus registros pessoais foram excluídos.");
+  };
+  const logout = async () => {
+    if (nativeBuild) await retireToken();
+    else localStorage.setItem("elo-pending-logout", "1");
+    clearIdentity();
+    try {
+      await revokePending();
       announce();
       notify("Você saiu. Seus registros pessoais estão protegidos.");
     } catch {
@@ -178,6 +240,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setWorshipCode,
         can,
         login,
+        startEmail,
+        verifyEmail,
+        updateName,
+        deleteAccount,
         logout,
         refresh,
         notify,

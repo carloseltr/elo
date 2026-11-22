@@ -15,7 +15,9 @@
     "start:demo": "DEMO_MODE=true NODE_ENV=production tsx server/index.ts",
     "build:native": "node scripts/build-native.mjs --sync",
     "cap:open:ios": "cap open ios",
-    "cap:open:android": "cap open android"
+    "cap:open:android": "cap open android",
+    "church:create": "tsx scripts/church-create.ts",
+    "test:e2e:native": "playwright test -c playwright.native.config.ts"
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "8.0.1",
@@ -27,6 +29,7 @@
     "@fontsource/lora": "^5.3.0",
     "express": "^5.3.0",
     "lucide-react": "^1.77.0",
+    "nodemailer": "10.3.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -38,6 +41,7 @@
     "@playwright/test": "^1.65.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
+    "@types/nodemailer": "8.0.2",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

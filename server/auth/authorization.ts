@@ -33,7 +33,7 @@ export function requireIdentity(user: Identity | null): Identity {
   if (!user)
     throw new HttpError(
       401,
-      "Entre em um perfil para continuar.",
+      "Entre na sua conta para continuar.",
       "AUTH_REQUIRED",
     );
   return user;

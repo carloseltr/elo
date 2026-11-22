@@ -13,3 +13,6 @@ CREATE TABLE IF NOT EXISTS progress (user_id TEXT REFERENCES users(id),plan_id T
 CREATE INDEX IF NOT EXISTS content_church_kind ON content(church_id,kind);
 CREATE INDEX IF NOT EXISTS personal_owner_kind ON personal(user_id,kind);
 CREATE TABLE IF NOT EXISTS worship_queue (id TEXT PRIMARY KEY,session_id TEXT REFERENCES worship(id),item_id TEXT NOT NULL,position INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS email_codes (email TEXT PRIMARY KEY,code_hash TEXT NOT NULL,expires_at INTEGER NOT NULL,attempts INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS church_invites (email TEXT NOT NULL,church_id TEXT NOT NULL REFERENCES churches(id),roles TEXT NOT NULL,prayer_team INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,PRIMARY KEY(email,church_id));
+CREATE INDEX IF NOT EXISTS auth_sessions_user ON auth_sessions(user_id);

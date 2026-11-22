@@ -136,14 +136,12 @@ describe("moderation audit and leader workspace", () => {
       list.body.find((p: { id: string }) => p.id === prayer.body.id)
         .moderatedAt,
     ).toMatch(/^\d{4}-\d\d-\d\dT/);
-    await admin
-      .post("/api/churches/esperanca/groups")
-      .send({
-        title: "Outro grupo visível",
-        body: "Texto de exemplo",
-        leaderId: "admin",
-        status: "published",
-      });
+    await admin.post("/api/churches/esperanca/groups").send({
+      title: "Outro grupo visível",
+      body: "Texto de exemplo",
+      leaderId: "admin",
+      status: "published",
+    });
     await leader
       .patch("/api/churches/esperanca/groups/grupo-juntos")
       .send({ status: "draft" });

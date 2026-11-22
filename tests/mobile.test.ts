@@ -7,7 +7,9 @@ import { nativeBuildEnv } from "../scripts/native-env.mjs";
 const base = "https://elo.example";
 describe("worship links", () => {
   it("builds public links only with a configured domain", () => {
-    expect(worshipLink(base, "elo123")).toBe("https://elo.example/culto/ELO123");
+    expect(worshipLink(base, "elo123")).toBe(
+      "https://elo.example/culto/ELO123",
+    );
     expect(worshipLink("", "ELO123")).toBeNull();
     expect(worshipLink(base, "../x")).toBeNull();
   });

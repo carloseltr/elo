@@ -1,3 +1,4 @@
+import { nativeBuild } from "../../shared/platform";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -82,7 +83,9 @@ export function PersonalPage() {
       </div>
       {!me.user ? (
         <Empty title="Sua caminhada merece ser guardada">
-          Escolha um perfil de demonstração para criar suas primeiras anotações.
+          {me.demoMode && !nativeBuild
+            ? "Escolha um perfil de demonstração para criar suas primeiras anotações."
+            : "Entre na sua conta para criar suas primeiras anotações."}
         </Empty>
       ) : (
         <>

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiUrl, nativeBuild } from "./platform";
 import { lookupCatalogItem, searchCatalog, licenses } from "./catalog";
+import { authHeader } from "./authToken";
 
 /** Catálogo público incluído no pacote: responde sem rede. */
 export function localLibrary(path: string): unknown {
@@ -45,6 +46,7 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
     ...options,
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...authHeader(),
       ...options.headers,
     },
     cache: "no-store",

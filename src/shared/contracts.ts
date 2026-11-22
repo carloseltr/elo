@@ -1,5 +1,5 @@
 export type Role = "member" | "group_leader" | "editor" | "operator" | "admin";
-export type Identity = { id: string; displayName: string };
+export type Identity = { id: string; displayName: string; email?: string };
 export type Membership = {
   userId: string;
   churchId: string;
@@ -42,6 +42,8 @@ export type Me = {
   user: Identity | null;
   memberships: Membership[];
   demoMode: boolean;
+  /** Formas de entrada disponíveis neste servidor. */
+  auth?: { email: boolean };
 };
 export type Content = {
   id: string;

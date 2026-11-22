@@ -3,7 +3,6 @@ import express, {
   type Response,
   type NextFunction,
 } from "express";
-import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { openDb, seedDb } from "./db";
 import type { ServerConfig } from "./config";
@@ -13,7 +12,17 @@ import { contentRoutes } from "./community/content";
 import { personalRoutes } from "./personal/routes";
 import { communityRoutes } from "./community/routes";
 import { adminRoutes } from "./admin/routes";
-import { getIdentity, tokenFrom } from "./auth/session";
+import {
+  DEMO_SESSION_MS,
+  SESSION_COOKIE,
+  createSession,
+  getIdentity,
+  isSameOrigin,
+  revokeSession,
+} from "./auth/session";
+import { authRoutes, setSessionCookie } from "./auth/routes";
+import { createMailer, type Mailer } from "./auth/mailer";
+import { NATIVE_ORIGINS } from "./config";
 import {
   HttpError,
   requireIdentity,
@@ -21,7 +30,10 @@ import {
   getMembership,
 } from "./auth/authorization";
 export type AppOptions = Pick<ServerConfig, "dbPath" | "demoMode"> &
-  Partial<Omit<ServerConfig, "dbPath" | "demoMode">>;
+  Partial<Omit<ServerConfig, "dbPath" | "demoMode">> & {
+    /** Substitui o transporte configurado (testes). */
+    mailer?: Mailer | null;
+  };
 export function createApp(options: AppOptions) {
   const db = openDb(options.dbPath);
   if (options.demoMode) seedDb(db);
@@ -30,25 +42,51 @@ export function createApp(options: AppOptions) {
   app.disable("x-powered-by");
   app.set("trust proxy", options.trustProxy ?? false);
   app.use(express.json({ limit: "64kb" }));
+  const allowedOrigins = new Set(options.allowedOrigins ?? NATIVE_ORIGINS);
+  const mailer =
+    options.mailer !== undefined
+      ? options.mailer
+      : createMailer(options.mail ?? { transport: "none" });
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     res.set("X-Content-Type-Options", "nosniff");
-    if (
-      !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
-      req.headers.origin
-    ) {
-      try {
-        if (new URL(req.headers.origin).host !== req.headers.host)
-          throw new Error();
-      } catch {
+    const origin = req.headers.origin;
+    // CORS somente para os apps e origens listadas; nunca com credenciais (cookies).
+    const listed = !!origin && allowedOrigins.has(origin);
+    if (listed) {
+      res.set("Access-Control-Allow-Origin", origin);
+      res.vary("Origin");
+    }
+    if (req.method === "OPTIONS") {
+      if (!listed) {
         next(new HttpError(403, "Origem não autorizada."));
         return;
       }
+      res.set(
+        "Access-Control-Allow-Methods",
+        "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+      );
+      res.set("Access-Control-Allow-Headers", "Authorization,Content-Type");
+      res.set("Access-Control-Max-Age", "600");
+      res.status(204).end();
+      return;
+    }
+    if (
+      !["GET", "HEAD"].includes(req.method) &&
+      !listed &&
+      !isSameOrigin(req)
+    ) {
+      next(new HttpError(403, "Origem não autorizada."));
+      return;
     }
     next();
   });
   app.get("/api/health", (_q, s) =>
-    s.json({ ok: true, demoMode: options.demoMode }),
+    s.json({
+      ok: true,
+      demoMode: options.demoMode,
+      env: options.env ?? "development",
+    }),
   );
   app.get("/api/me", (q, s) => {
     const user = getIdentity(db, q);
@@ -61,6 +99,7 @@ export function createApp(options: AppOptions) {
       user,
       memberships: rows.map((r) => getMembership(db, user!.id, r.church_id)),
       demoMode: options.demoMode,
+      auth: { email: !!mailer },
     });
   });
   app.post("/api/demo/sessions", (q, s) => {
@@ -77,25 +116,14 @@ export function createApp(options: AppOptions) {
         ]),
       })
       .parse(q.body);
-    db.prepare("DELETE FROM auth_sessions WHERE token=?").run(tokenFrom(q));
-    const token = randomBytes(32).toString("hex");
-    db.prepare("INSERT INTO auth_sessions VALUES (?,?,?)").run(
-      token,
-      profile,
-      Date.now() + 86400000,
-    );
-    s.cookie("elo_session", token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: q.secure,
-      maxAge: 86400000,
-      path: "/",
-    });
+    revokeSession(db, q);
+    const token = createSession(db, profile, DEMO_SESSION_MS);
+    setSessionCookie(q, s, token, DEMO_SESSION_MS);
     s.json({ ok: true });
   });
   app.delete("/api/session", (q, s) => {
-    db.prepare("DELETE FROM auth_sessions WHERE token=?").run(tokenFrom(q));
-    s.clearCookie("elo_session", { path: "/" });
+    revokeSession(db, q);
+    s.clearCookie(SESSION_COOKIE, { path: "/" });
     s.json({ ok: true });
   });
   app.get("/api/churches", (_q, s) =>
@@ -131,6 +159,7 @@ export function createApp(options: AppOptions) {
         })),
     );
   });
+  app.use("/api", authRoutes(db, mailer));
   app.use("/api", adminRoutes(db));
   app.use("/api", contentRoutes(db));
   app.use("/api", personalRoutes(db));

@@ -1,3 +1,4 @@
+import { nativeBuild } from "../../shared/platform";
 import { useState } from "react";
 import { Minus, Plus, Bookmark, NotebookPen, ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -19,7 +20,11 @@ export function Reader({
   const { me, notify } = useSession();
   const save = async (kind: string) => {
     if (!me.user) {
-      notify("Escolha um perfil de demonstração para salvar.");
+      notify(
+        me.demoMode && !nativeBuild
+          ? "Escolha um perfil de demonstração para salvar."
+          : "Entre na sua conta para salvar.",
+      );
       return;
     }
     setSaving(true);
@@ -105,7 +110,12 @@ export function Reader({
             className="btn secondary"
             onClick={() => {
               if (me.user) setNote({ ...item });
-              else notify("Escolha um perfil para fazer anotações.");
+              else
+                notify(
+                  me.demoMode && !nativeBuild
+                    ? "Escolha um perfil para fazer anotações."
+                    : "Entre na sua conta para fazer anotações.",
+                );
             }}
           >
             <NotebookPen size={17} />

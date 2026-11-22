@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X, BookOpen, RefreshCw, LockKeyhole } from "lucide-react";
+import { nativeBuild } from "../shared/platform";
 import { useSession } from "../app/SessionProvider";
 export function Empty({
   title,
@@ -90,8 +91,16 @@ export function MemberGate({ children }: { children: ReactNode }) {
       <Empty title="Um espaço só seu">
         <LockKeyhole />
         <br />
-        Entre por “Perfis de demonstração” para guardar notas, participar de
-        encontros e compartilhar pedidos.
+        {me.demoMode && !nativeBuild
+          ? "Entre por “Perfis de demonstração” para guardar notas, participar de encontros e compartilhar pedidos."
+          : "Entre na sua conta para guardar notas, participar de encontros e compartilhar pedidos."}
+        <br />
+        <button
+          className="btn"
+          onClick={() => window.dispatchEvent(new Event("elo:open-account"))}
+        >
+          Entrar
+        </button>
       </Empty>
     );
   if (!can())

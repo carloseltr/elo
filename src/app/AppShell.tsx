@@ -1,4 +1,4 @@
-import { useState, useLayoutEffect } from "react";
+import { useState, useLayoutEffect, useEffect } from "react";
 import {
   NavLink,
   Link,
@@ -23,12 +23,17 @@ import {
   MonitorPlay,
   Sun,
   Moon,
+  CircleUserRound,
 } from "lucide-react";
 import { useSession } from "./SessionProvider";
 import { send } from "../shared/api";
 import { Modal } from "../components/UI";
 import { InstallPrompt, OfflineNotice } from "../components/InstallPrompt";
 import { apiBase, channel, nativeBuild } from "../shared/platform";
+import { AccountModal } from "./AccountModal";
+
+/** Pede a abertura da janela de conta a partir de qualquer tela. */
+export const OPEN_ACCOUNT_EVENT = "elo:open-account";
 const navigation = [
   { path: "/", label: "Início", icon: House },
   { path: "/culto", label: "Culto ao vivo", icon: Radio },
@@ -52,6 +57,7 @@ export function AppShell() {
       busy,
     } = useSession(),
     [profiles, setProfiles] = useState(false),
+    [account, setAccount] = useState(false),
     [churchPicker, setChurchPicker] = useState(false),
     [logging, setLogging] = useState(false),
     [dark, setDark] = useState(
@@ -59,6 +65,13 @@ export function AppShell() {
     );
   // Perfis conhecidos só existem no demo web local; nunca no app das lojas.
   const demo = me.demoMode && !nativeBuild;
+  const openAccount = () => (demo ? setProfiles(true) : setAccount(true));
+  useEffect(() => {
+    window.addEventListener(OPEN_ACCOUNT_EVENT, openAccount);
+    return () => window.removeEventListener(OPEN_ACCOUNT_EVENT, openAccount);
+  }, [demo]);
+  // Conta nova: pedir o nome de exibição antes de seguir.
+  const needsName = !!me.user && !me.user.displayName;
   const location = useLocation();
   const navigate = useNavigate();
   useLayoutEffect(() => {
@@ -140,7 +153,7 @@ export function AppShell() {
             <br />
             <strong>Muitas conexões.</strong>
           </p>
-          <button className="profile-button" onClick={() => setProfiles(true)}>
+          <button className="profile-button" onClick={openAccount}>
             <span className="avatar">{me.user?.displayName[0] || "V"}</span>
             <span>
               <strong>{me.user?.displayName || "Bem-vindo ao Elo"}</strong>
@@ -194,13 +207,22 @@ export function AppShell() {
             >
               {dark ? <Sun size={19} /> : <Moon size={19} />}
             </button>
-            {me.user && (
+            {demo && me.user && (
               <button
                 className="icon-button"
                 aria-label="Sair do perfil"
                 onClick={() => logout().catch((e) => notify(e.message))}
               >
                 <LogOut size={19} />
+              </button>
+            )}
+            {!demo && (
+              <button
+                className="icon-button"
+                aria-label={me.user ? "Minha conta" : "Entrar na conta"}
+                onClick={() => setAccount(true)}
+              >
+                <CircleUserRound size={20} />
               </button>
             )}
           </div>
@@ -219,7 +241,9 @@ export function AppShell() {
           <span>
             elo. <span>Juntos na Palavra, juntos na vida.</span>
           </span>
-          <Link to="/sobre">{demo ? "Sobre a demonstração" : "Sobre o Elo"}</Link>
+          <Link to="/sobre">
+            {demo ? "Sobre a demonstração" : "Sobre o Elo"}
+          </Link>
         </footer>
       </div>
       <nav className="mobile-nav" aria-label="Navegação do celular">
@@ -299,7 +323,21 @@ export function AppShell() {
               </button>
             ))}
           </div>
+          {me.auth?.email && (
+            <button
+              className="text-button"
+              onClick={() => {
+                setProfiles(false);
+                setAccount(true);
+              }}
+            >
+              Entrar com e-mail
+            </button>
+          )}
         </Modal>
+      )}
+      {(account || needsName) && (
+        <AccountModal onClose={() => setAccount(false)} />
       )}
       {churchPicker && (
         <Modal title="Minha igreja" onClose={() => setChurchPicker(false)}>

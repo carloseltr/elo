@@ -3386,3 +3386,19 @@ legend {
   font-size: 11px;
   text-align: center;
 }
+.stack-form,
+.account-actions,
+.danger-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.danger-zone p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.btn.danger {
+  background: #a3312b;
+  border-color: #a3312b;
+  color: #fff;
+}

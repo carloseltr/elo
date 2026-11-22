@@ -13,9 +13,35 @@ export function openDb(path: string) {
       .some((column) => column.name === "moderated_at")
   )
     db.exec("ALTER TABLE prayers ADD COLUMN moderated_at TEXT");
+  migrate(db);
   return db;
 }
 export type DB = ReturnType<typeof openDb>;
+/** Migrações idempotentes controladas por PRAGMA user_version. */
+function migrate(db: DatabaseSync) {
+  const version = Number(
+    (db.prepare("PRAGMA user_version").get() as { user_version: number })
+      .user_version,
+  );
+  if (version < 1) {
+    db.exec("BEGIN");
+    try {
+      // Sessões passam a ser guardadas como hash: as antigas (texto puro) deixam de valer.
+      db.exec("DELETE FROM auth_sessions");
+      const columns = db.prepare("PRAGMA table_info(users)").all();
+      if (!columns.some((c) => c.name === "email"))
+        db.exec("ALTER TABLE users ADD COLUMN email TEXT");
+      if (!columns.some((c) => c.name === "created_at"))
+        db.exec("ALTER TABLE users ADD COLUMN created_at TEXT");
+      db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email)");
+      db.exec("PRAGMA user_version=1");
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+}
 export function seedDb(db: DB) {
   if (db.prepare("SELECT id FROM churches LIMIT 1").get()) return;
   const churches = [
@@ -47,7 +73,10 @@ export function seedDb(db: DB) {
     ["other", "Ana Ribeiro"],
     ["leader", "Rafael Santos"],
   ])
-    db.prepare("INSERT INTO users VALUES (?,?)").run(id, name);
+    db.prepare("INSERT INTO users (id,display_name) VALUES (?,?)").run(
+      id,
+      name,
+    );
   for (const [id, church, roles, prayer] of [
     ["admin", "esperanca", ["admin", "operator", "editor", "member"], 1],
     ["operator", "esperanca", ["operator", "member"], 0],

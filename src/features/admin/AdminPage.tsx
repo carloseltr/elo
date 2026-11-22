@@ -58,7 +58,7 @@ export function AdminPage() {
   if (!allowed.length)
     return (
       <Empty title="Uma área para cuidar da igreja">
-        Entre em um perfil de liderança autorizado.
+        Entre com uma conta de liderança autorizada.
       </Empty>
     );
   return (
