@@ -1,1 +1,19 @@
-{"scripture":{"title":"Bíblia Livre","edition":"fevereiro de 2018 / porbr2018","authors":["Diego Santos","Mario Sérgio","Marco Teles"],"copyright":"© 2018 Diego Santos, Mario Sérgio, e Marco Teles","source":"https://ebible.org/porbr2018/copyright.htm","download":"https://ebible.org/Scriptures/porbr2018_usfm.zip","license":"Creative Commons Atribuição 4.0","licenseUrl":"https://creativecommons.org/licenses/by/4.0/","verifiedAt":"2026-11-22","scope":"João 3 e 15; Salmos 23 e 46; Mateus 6; Tiago 1. Marcação USFM removida; texto preservado."},"hymns":{"title":"Harpa Cristã","scope":"Números e títulos de referência, sem letras","license":"Não verificada; letras não distribuídas"}}
+{
+  "scripture": {
+    "title": "Bíblia Livre",
+    "edition": "fevereiro de 2018 / porbr2018",
+    "authors": ["Diego Santos", "Mario Sérgio", "Marco Teles"],
+    "copyright": "© 2018 Diego Santos, Mario Sérgio, e Marco Teles",
+    "source": "https://ebible.org/porbr2018/copyright.htm",
+    "download": "https://ebible.org/Scriptures/porbr2018_usfm.zip",
+    "license": "Creative Commons Atribuição 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "verifiedAt": "2026-11-22",
+    "scope": "João 3 e 15; Salmos 23 e 46; Mateus 6; Tiago 1. Marcação USFM removida; texto preservado."
+  },
+  "hymns": {
+    "title": "Harpa Cristã",
+    "scope": "Números e títulos de referência, sem letras",
+    "license": "Não verificada; letras não distribuídas"
+  }
+}

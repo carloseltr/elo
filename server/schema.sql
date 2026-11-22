@@ -12,3 +12,4 @@ CREATE TABLE IF NOT EXISTS registrations (event_id TEXT REFERENCES content(id),u
 CREATE TABLE IF NOT EXISTS progress (user_id TEXT REFERENCES users(id),plan_id TEXT REFERENCES content(id),day INTEGER NOT NULL,PRIMARY KEY(user_id,plan_id,day));
 CREATE INDEX IF NOT EXISTS content_church_kind ON content(church_id,kind);
 CREATE INDEX IF NOT EXISTS personal_owner_kind ON personal(user_id,kind);
+CREATE TABLE IF NOT EXISTS worship_queue (id TEXT PRIMARY KEY,session_id TEXT REFERENCES worship(id),item_id TEXT NOT NULL,position INTEGER NOT NULL);

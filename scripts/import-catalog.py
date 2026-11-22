@@ -1,5 +1,9 @@
-import json,re,zipfile,pathlib
-z=zipfile.ZipFile(pathlib.Path(__file__).resolve().parents[2]/'porbr2018_usfm.zip')
+import json,re,zipfile,pathlib,sys,urllib.request
+archive=pathlib.Path(sys.argv[1]) if len(sys.argv)>1 else pathlib.Path(__file__).resolve().parents[1]/'data/sources/porbr2018_usfm.zip'
+if not archive.exists():
+ archive.parent.mkdir(parents=True,exist_ok=True)
+ urllib.request.urlretrieve('https://ebible.org/Scriptures/porbr2018_usfm.zip',archive)
+z=zipfile.ZipFile(archive)
 items=[]
 for code,name,slug,chapter in [('JHN','João','joao',15),('JHN','João','joao',3),('PSA','Salmos','salmos',23),('PSA','Salmos','salmos',46),('MAT','Mateus','mateus',6),('JAS','Tiago','tiago',1)]:
  filename=next(n for n in z.namelist() if re.search('-'+code+'por',n))
@@ -10,7 +14,7 @@ for code,name,slug,chapter in [('JHN','João','joao',15),('JHN','João','joao',3
   number,body=match.groups()
   body=re.sub(r'\\[fx] .*?\\[fx]\*','',body,flags=re.S)
   body=re.sub(r'\\(?:s\d?|r|d|ms\d?) [^\n]*','',body)
-  body=re.sub(r'\\[a-z0-9]+\*?\s?','',body)
+  body=re.sub(r'\\[a-z0-9]+\*?\s?',' ',body)
   body=' '.join(body.split())
   verses.append((number,body))
   items.append(dict(id=f'{slug}-{chapter}-{number}',kind='scripture',reference=f'{name} {chapter}:{number}',text=body,sourceLabel='Bíblia Livre · BLIVRE · fevereiro de 2018',licenseStatus='verified'))
