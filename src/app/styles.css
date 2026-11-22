@@ -3365,3 +3365,24 @@ legend {
     font-size: 15px;
   }
 }
+
+/* Áreas seguras dos aparelhos (entalhe, barra de gestos). Valem 0 no navegador comum. */
+.workspace {
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.sidebar {
+  padding-top: calc(34px + env(safe-area-inset-top));
+}
+.mobile-nav {
+  height: auto;
+  min-height: 69px;
+}
+.channel-bar {
+  padding: 5px 16px;
+  background: #fff3cd;
+  color: #5c4400;
+  font-size: 11px;
+  text-align: center;
+}

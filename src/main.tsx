@@ -8,11 +8,14 @@ import "@fontsource/dm-sans/700.css";
 import "@fontsource/lora/400.css";
 import "@fontsource/lora/500.css";
 import { SessionProvider } from "./app/SessionProvider";
+import { NativeBridge } from "./app/NativeBridge";
 import { App } from "./App";
+import { nativeBuild } from "./shared/platform";
 import "./app/styles.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
+      <NativeBridge />
       <SessionProvider>
         <App />
       </SessionProvider>
@@ -20,7 +23,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   </React.StrictMode>,
 );
 
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+// Service worker apenas na versão web local; o app leva os arquivos no pacote.
+if (import.meta.env.PROD && !nativeBuild && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/sw.js")

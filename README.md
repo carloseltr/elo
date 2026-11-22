@@ -84,7 +84,7 @@ Todas as Escrituras em português citadas são da **Bíblia Livre (BLIVRE)**, ©
 - Tradução: https://sites.google.com/site/biblialivre/
 - Licença: https://creativecommons.org/licenses/by/4.0/
 - Arquivo-fonte: https://ebible.org/Scriptures/porbr2018_usfm.zip
-- Registro da seleção: `server/library/licenses.json`
+- Registro da seleção: `src/shared/catalog/licenses.json`
 
 O script opcional `scripts/import-catalog.py` permite reconstruir a seleção a partir do arquivo USFM. Não é necessário executá-lo para usar o aplicativo.
 

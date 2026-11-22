@@ -1,0 +1,17 @@
+import { Capacitor } from "@capacitor/core";
+import { trimBase } from "./links";
+
+const env = import.meta.env;
+/** Executando dentro do app iOS/Android. */
+export const isNative = Capacitor.isNativePlatform();
+/** Compilado para os apps das lojas (nunca exibe recursos de demonstração). */
+export const nativeBuild = env.VITE_ELO_TARGET === "native" || isNative;
+export const channel: "development" | "production" =
+  env.VITE_ELO_CHANNEL === "production" ? "production" : "development";
+/** Vazio = mesma origem (web local). No app, URL HTTPS da API. */
+export const apiBase = trimBase(env.VITE_API_BASE_URL);
+/** Domínio dos links públicos do culto. No web local, o endereço aberto. */
+export const linkBase =
+  trimBase(env.VITE_PUBLIC_LINK_BASE) ||
+  (nativeBuild || typeof location === "undefined" ? "" : location.origin);
+export const apiUrl = (path: string) => apiBase + "/api" + path;

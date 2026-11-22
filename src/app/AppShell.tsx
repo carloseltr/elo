@@ -28,6 +28,7 @@ import { useSession } from "./SessionProvider";
 import { send } from "../shared/api";
 import { Modal } from "../components/UI";
 import { InstallPrompt, OfflineNotice } from "../components/InstallPrompt";
+import { apiBase, channel, nativeBuild } from "../shared/platform";
 const navigation = [
   { path: "/", label: "Início", icon: House },
   { path: "/culto", label: "Culto ao vivo", icon: Radio },
@@ -48,6 +49,7 @@ export function AppShell() {
       login,
       logout,
       notify,
+      busy,
     } = useSession(),
     [profiles, setProfiles] = useState(false),
     [churchPicker, setChurchPicker] = useState(false),
@@ -55,6 +57,8 @@ export function AppShell() {
     [dark, setDark] = useState(
       () => localStorage.getItem("elo-theme") === "dark",
     );
+  // Perfis conhecidos só existem no demo web local; nunca no app das lojas.
+  const demo = me.demoMode && !nativeBuild;
   const location = useLocation();
   const navigate = useNavigate();
   useLayoutEffect(() => {
@@ -141,7 +145,11 @@ export function AppShell() {
             <span>
               <strong>{me.user?.displayName || "Bem-vindo ao Elo"}</strong>
               <small>
-                {me.user ? "Perfil de demonstração" : "Explore como visitante"}
+                {me.user
+                  ? demo
+                    ? "Perfil de demonstração"
+                    : "Minha conta"
+                  : "Explore como visitante"}
               </small>
             </span>
             <ChevronDown size={16} />
@@ -149,13 +157,20 @@ export function AppShell() {
         </div>
       </aside>
       <div className="workspace">
-        <div className="demo-bar">
-          <span>Demonstração interativa</span>
-          <span className="desktop-only">Igrejas e perfis fictícios</span>
-          <button onClick={() => setProfiles(true)}>
-            Perfis de demonstração
-          </button>
-        </div>
+        {nativeBuild && channel !== "production" && (
+          <div className="channel-bar" role="note">
+            Build de desenvolvimento · API {apiBase.replace(/^https?:\/\//, "")}
+          </div>
+        )}
+        {demo && (
+          <div className="demo-bar">
+            <span>Demonstração interativa</span>
+            <span className="desktop-only">Igrejas e perfis fictícios</span>
+            <button onClick={() => setProfiles(true)}>
+              Perfis de demonstração
+            </button>
+          </div>
+        )}
         <header className="topbar">
           <button
             className="mobile-brand"
@@ -170,7 +185,7 @@ export function AppShell() {
             <span>{church.name}</span>
           </div>
           <div className="top-actions">
-            <InstallPrompt />
+            {!nativeBuild && <InstallPrompt />}
             <span className="desktop-only">Sua caminhada, em comunidade.</span>
             <button
               className="icon-button"
@@ -192,13 +207,19 @@ export function AppShell() {
         </header>
         <OfflineNotice />
         <main id="main" key={church.id + ":" + (me.user?.id || "visitor")}>
-          <Outlet />
+          {busy ? (
+            <p className="muted" role="status">
+              Carregando…
+            </p>
+          ) : (
+            <Outlet />
+          )}
         </main>
         <footer className="app-footer">
           <span>
             elo. <span>Juntos na Palavra, juntos na vida.</span>
           </span>
-          <Link to="/sobre">Sobre a demonstração</Link>
+          <Link to="/sobre">{demo ? "Sobre a demonstração" : "Sobre o Elo"}</Link>
         </footer>
       </div>
       <nav className="mobile-nav" aria-label="Navegação do celular">
@@ -227,7 +248,7 @@ export function AppShell() {
           </NavLink>
         ))}
       </nav>
-      {profiles && (
+      {profiles && demo && (
         <Modal
           title="Conheça cada experiência"
           onClose={() => setProfiles(false)}
@@ -300,7 +321,9 @@ export function AppShell() {
                     {c.city} ·{" "}
                     {c.id === church.id
                       ? "Selecionada"
-                      : "Igreja de demonstração"}
+                      : demo
+                        ? "Igreja de demonstração"
+                        : "Disponível"}
                   </small>
                 </span>
               </button>

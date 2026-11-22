@@ -1,0 +1,79 @@
+import { describe, it, expect } from "vitest";
+import { routeFromUrl, worshipLink } from "../src/shared/links";
+import { localLibrary } from "../src/shared/api";
+// @ts-expect-error módulo JavaScript do build, sem tipos
+import { nativeBuildEnv } from "../scripts/native-env.mjs";
+
+const base = "https://elo.example";
+describe("worship links", () => {
+  it("builds public links only with a configured domain", () => {
+    expect(worshipLink(base, "elo123")).toBe("https://elo.example/culto/ELO123");
+    expect(worshipLink("", "ELO123")).toBeNull();
+    expect(worshipLink(base, "../x")).toBeNull();
+  });
+  it("opens only known routes from the configured https domain", () => {
+    expect(routeFromUrl("https://elo.example/culto/abc123", base)).toBe(
+      "/culto/ABC123",
+    );
+    expect(routeFromUrl("https://elo.example/culto/", base)).toBe("/culto");
+    expect(routeFromUrl("https://elo.example/", base)).toBe("/");
+    expect(routeFromUrl("https://evil.example/culto/ABC123", base)).toBeNull();
+    expect(routeFromUrl("http://elo.example/culto/ABC123", base)).toBeNull();
+    expect(routeFromUrl("https://elo.example/painel", base)).toBeNull();
+    expect(
+      routeFromUrl("https://elo.example/culto/ABC%2F..%2Fpainel", base),
+    ).toBeNull();
+    expect(routeFromUrl("elo://culto/ABC123", base)).toBeNull();
+    expect(routeFromUrl("https://elo.example/culto/ABC123", "")).toBeNull();
+  });
+});
+describe("bundled public catalog", () => {
+  it("answers library reads without network", () => {
+    expect(
+      (localLibrary("/library/items/joao-15-5") as { reference: string })
+        .reference,
+    ).toMatch(/João 15/);
+    expect(
+      (localLibrary("/library/search?q=salmos%2023") as unknown[]).length,
+    ).toBeGreaterThan(0);
+    expect(localLibrary("/library/licenses")).toBeTruthy();
+    expect(() => localLibrary("/library/items/inexistente")).toThrow();
+    expect(localLibrary("/me/notes")).toBeUndefined();
+  });
+});
+describe("native build configuration", () => {
+  it("requires an https API and never targets localhost silently", () => {
+    expect(nativeBuildEnv({}).problems).toHaveLength(1);
+    expect(
+      nativeBuildEnv({ VITE_API_BASE_URL: "http://127.0.0.1:4173" }).problems,
+    ).toHaveLength(1);
+    const ok = nativeBuildEnv({
+      VITE_API_BASE_URL: "https://api.elo.example/",
+      ELO_CHANNEL: "production",
+    });
+    expect(ok.problems).toEqual([]);
+    expect(ok.vite.VITE_API_BASE_URL).toBe("https://api.elo.example");
+    expect(ok.vite.VITE_ELO_TARGET).toBe("native");
+  });
+  it("allows insecure local API only for development builds", () => {
+    const dev = nativeBuildEnv({
+      VITE_API_BASE_URL: "http://10.0.2.2:4173",
+      ELO_ALLOW_INSECURE_API: "1",
+    });
+    expect(dev.problems).toEqual([]);
+    expect(dev.vite.VITE_ELO_CHANNEL).toBe("development");
+    expect(
+      nativeBuildEnv({
+        VITE_API_BASE_URL: "http://10.0.2.2:4173",
+        ELO_ALLOW_INSECURE_API: "1",
+        ELO_CHANNEL: "production",
+      }).problems.length,
+    ).toBeGreaterThan(0);
+    expect(
+      nativeBuildEnv({
+        VITE_API_BASE_URL: "https://api.elo.example",
+        VITE_PUBLIC_LINK_BASE: "http://elo.example",
+      }).problems,
+    ).toHaveLength(1);
+  });
+});

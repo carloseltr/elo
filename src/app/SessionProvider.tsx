@@ -14,7 +14,7 @@ type Session = {
   churches: Church[];
   setChurch: (id: string) => void;
   worshipCode: string | null;
-  setWorshipCode: (code: string | null) => void;
+  setWorshipCode: (code: string | null, churchId?: string) => void;
   can: (...roles: Role[]) => boolean;
   login: (profile: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -23,21 +23,42 @@ type Session = {
   busy: boolean;
 };
 const Context = createContext<Session | null>(null);
+// Exibido apenas antes de conhecer as igrejas (primeiro acesso sem rede).
 const fallback: Church = {
-  id: "esperanca",
-  name: "Comunidade Esperança",
-  city: "São Paulo, SP",
-  description: "Um lugar para pertencer. Uma fé para viver.",
-  initials: "CE",
+  id: "",
+  name: "Elo",
+  city: "",
+  description: "Sua igreja, a Palavra e a vida em comunidade.",
+  initials: "E",
 };
+function readCachedChurches(): Church[] {
+  try {
+    const list = JSON.parse(localStorage.getItem("elo-churches") || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+function readLastWorship(churchId: string): string | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem("elo-last-worship") || "null");
+    return saved?.churchId === churchId && typeof saved.code === "string"
+      ? saved.code
+      : null;
+  } catch {
+    return null;
+  }
+}
 const anonymous: Me = { user: null, memberships: [], demoMode: true };
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me>(anonymous),
-    [churches, setChurches] = useState<Church[]>([]),
+    [churches, setChurches] = useState<Church[]>(readCachedChurches),
     [active, setActive] = useState(
-      () => localStorage.getItem("elo-church") || "esperanca",
+      () => localStorage.getItem("elo-church") || "",
     ),
-    [worshipCode, setWorshipCode] = useState<string | null>(null),
+    [worshipCode, setWorshipCodeState] = useState<string | null>(() =>
+      readLastWorship(localStorage.getItem("elo-church") || ""),
+    ),
     [busy, setBusy] = useState(true),
     [message, notify] = useState("");
   const epoch = useRef(0);
@@ -62,7 +83,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (version === epoch.current) setMe(m);
   };
   useEffect(() => {
-    Promise.all([refresh(), api<Church[]>("/churches").then(setChurches)])
+    Promise.all([
+      refresh(),
+      api<Church[]>("/churches").then((list) => {
+        setChurches(list);
+        // Diretório público de igrejas: guardado para abrir o app sem rede.
+        localStorage.setItem("elo-churches", JSON.stringify(list));
+      }),
+    ])
       .catch((e) => notify(e.message))
       .finally(() => setBusy(false));
   }, []);
@@ -87,7 +115,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("storage", storage);
     };
   }, []);
-  const church = churches.find((c) => c.id === active) || fallback,
+  // O código do culto é público; lembrá-lo permite voltar ao culto ao reabrir o app.
+  const setWorshipCode = (code: string | null, churchId = active) => {
+    setWorshipCodeState(code);
+    try {
+      if (code)
+        localStorage.setItem(
+          "elo-last-worship",
+          JSON.stringify({ churchId, code }),
+        );
+    } catch {}
+  };
+  const church =
+      churches.find((c) => c.id === active) || churches[0] || fallback,
     membership = me.memberships.find(
       (m) => m.churchId === church.id && m.status === "approved",
     );
@@ -131,7 +171,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         churches,
         setChurch: (id) => {
           setActive(id);
-          setWorshipCode(null);
+          setWorshipCodeState(readLastWorship(id));
           localStorage.setItem("elo-church", id);
         },
         worshipCode,

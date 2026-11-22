@@ -16,6 +16,8 @@ import type { WorshipItem, WorshipState, Member } from "../../shared/contracts";
 import { PageTitle, LoadState, Empty, Modal, Tag } from "../../components/UI";
 import { Reader } from "../library/Reader";
 import { useWorshipStream } from "./useWorshipStream";
+import { linkBase } from "../../shared/platform";
+import { worshipLink } from "../../shared/links";
 export function OperatorPage() {
   const { church, me, can, notify } = useSession(),
     sessions = useData<WorshipState[]>(
@@ -49,14 +51,16 @@ export function OperatorPage() {
     can("admin") ? "/churches/" + church.id + "/memberships" : null,
     [],
   );
+  const link = state ? worshipLink(linkBase, state.code) : null;
   useEffect(() => {
-    if (state)
-      QRCode.toDataURL(location.origin + "/culto/" + state.code, {
+    setQr("");
+    if (link)
+      QRCode.toDataURL(link, {
         width: 180,
         margin: 1,
         color: { dark: "#183d4d", light: "#ffffff" },
       }).then(setQr);
-  }, [state?.code]);
+  }, [link]);
   const mutate = async (action: string, body: unknown = {}) => {
     if (!state) return;
     setBusy(true);
@@ -287,32 +291,36 @@ export function OperatorPage() {
                 <img src={qr} alt={"QR Code para o culto " + state.code} />
               )}
               <strong className="big-code">{state.code}</strong>
-              <p>Compartilhe o código ou o link para acompanhar.</p>
-              <button
-                className="btn secondary full"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(
-                      location.origin + "/culto/" + state.code,
-                    );
-                    notify("Link copiado.");
-                  } catch {
-                    notify(
-                      "Copie o endereço: " +
-                        location.origin +
-                        "/culto/" +
-                        state.code,
-                    );
-                  }
-                }}
-              >
-                <Copy size={16} />
-                Copiar link
-              </button>
-              <small>
-                Em localhost, abra outra janela neste computador. Celulares
-                precisam de uma URL acessível na rede.
-              </small>
+              {link ? (
+                <>
+                  <p>Compartilhe o código ou o link para acompanhar.</p>
+                  <button
+                    className="btn secondary full"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(link);
+                        notify("Link copiado.");
+                      } catch {
+                        notify("Copie o endereço: " + link);
+                      }
+                    }}
+                  >
+                    <Copy size={16} />
+                    Copiar link
+                  </button>
+                  {/^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(link) && (
+                    <small>
+                      Em localhost, abra outra janela neste computador.
+                      Celulares precisam de uma URL acessível na rede.
+                    </small>
+                  )}
+                </>
+              ) : (
+                <p>
+                  Peça para a igreja abrir o Elo e informar este código em
+                  “Culto ao vivo”.
+                </p>
+              )}
               {state.status === "live" && (
                 <button
                   className="text-button danger"

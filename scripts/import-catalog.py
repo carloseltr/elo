@@ -21,6 +21,6 @@ for code,name,slug,chapter in [('JHN','João','joao',15),('JHN','João','joao',3
  items.append(dict(id=f'{slug}-{chapter}',kind='scripture',reference=f'{name} {chapter}',text='\n\n'.join(n+' '+b for n,b in verses),sourceLabel='Bíblia Livre · BLIVRE · fevereiro de 2018',licenseStatus='verified'))
 for n,title in [(1,'Chuvas de graça'),(15,'Conversão'),(187,'Mais perto quero estar'),(212,'Os guerreiros se preparam'),(545,'Porque Ele vive')]:
  items.append(dict(id=f'harpa-{n}',kind='hymn',reference=f'Harpa {n} · {title}',text=None,sourceLabel='Harpa Cristã · somente referência; letra não licenciada nesta demonstração',licenseStatus='reference_only'))
-p=pathlib.Path(__file__).resolve().parents[1]/'server/library/catalog-data.json'
+p=pathlib.Path(__file__).resolve().parents[1]/'src/shared/catalog/catalog-data.json'
 p.write_text(json.dumps(items,ensure_ascii=False,indent=2)+'\n')
 print(f'{len(items)} itens importados; somente remoção de marcação USFM, sem modernização do texto.')

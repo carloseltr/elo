@@ -1,13 +1,47 @@
 import { useEffect, useState, useCallback } from "react";
+import { apiUrl, nativeBuild } from "./platform";
+import { lookupCatalogItem, searchCatalog, licenses } from "./catalog";
+
+/** Catálogo público incluído no pacote: responde sem rede. */
+export function localLibrary(path: string): unknown {
+  const url = new URL(path, "https://elo.local");
+  if (url.pathname === "/library/search")
+    return searchCatalog(url.searchParams.get("q") || "");
+  if (url.pathname === "/library/licenses") return licenses;
+  const match = /^\/library\/items\/([^/]+)$/.exec(url.pathname);
+  if (match) {
+    const item = lookupCatalogItem(decodeURIComponent(match[1]));
+    if (item) return item;
+    throw new Error("Referência não disponível no catálogo demonstrativo.");
+  }
+  return undefined;
+}
+
 export async function api<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
+  const reading = !options.method || options.method === "GET";
+  if (reading && path.startsWith("/library/")) {
+    if (nativeBuild) return localLibrary(path) as T;
+    try {
+      return await request<T>(path, options);
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+      const local = localLibrary(path);
+      if (local === undefined) throw error;
+      return local as T;
+    }
+  }
+  return request<T>(path, options);
+}
+
+async function request<T>(path: string, options: RequestInit): Promise<T> {
   if (options.method && options.method !== "GET" && !navigator.onLine)
     throw new Error(
       "Sem conexão. Seu texto continua nesta tela; conecte-se para salvar.",
     );
-  const response = await fetch("/api" + path, {
+  const response = await fetch(apiUrl(path), {
     ...options,
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),

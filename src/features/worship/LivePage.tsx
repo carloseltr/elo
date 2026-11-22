@@ -31,7 +31,7 @@ export function LivePage() {
   useEffect(() => {
     if (state) {
       if (code && state.churchId !== church.id) setChurch(state.churchId);
-      setWorshipCode(state.code);
+      setWorshipCode(state.code, state.churchId);
     }
   }, [state?.id]);
   return (

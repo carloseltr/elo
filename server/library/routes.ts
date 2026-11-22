@@ -1,6 +1,5 @@
 import { Router } from "express";
-import licenses from "./licenses.json";
-import { lookupCatalogItem, searchCatalog } from "./catalog";
+import { lookupCatalogItem, searchCatalog, licenses } from "./catalog";
 import { HttpError } from "../auth/authorization";
 export function libraryRoutes() {
   const r = Router();
