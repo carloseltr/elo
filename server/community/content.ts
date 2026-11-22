@@ -64,7 +64,11 @@ export function contentRoutes(db: DB) {
           db,
           user,
           church,
-          ["studies", "plans"].includes(kind) ? ["editor"] : ["admin"],
+          ["studies", "plans"].includes(kind)
+            ? ["editor"]
+            : kind === "groups"
+              ? ["admin", "group_leader"]
+              : ["admin"],
         );
       const rows = db
         .prepare(
@@ -72,7 +76,14 @@ export function contentRoutes(db: DB) {
         )
         .all(church, kind)
         .map((row) => JSON.parse(String(row.data)) as Content)
-        .filter((c) => manage || c.status === "published");
+        .filter((c) => manage || c.status === "published")
+        .filter(
+          (c) =>
+            !manage ||
+            kind !== "groups" ||
+            m?.roles.includes("admin") ||
+            c.leaderId === user?.id,
+        );
       s.json(
         rows.map((c) => {
           if (

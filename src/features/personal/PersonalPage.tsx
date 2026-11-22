@@ -131,7 +131,10 @@ export function PersonalPage() {
                 {tab === "favorites" && (
                   <Link
                     to={
-                      "/biblia?q=" + encodeURIComponent(n.reference || n.title)
+                      n.itemId
+                        ? "/biblia?item=" + encodeURIComponent(n.itemId)
+                        : "/biblia?q=" +
+                          encodeURIComponent(n.reference || n.title)
                     }
                   >
                     Consultar na biblioteca

@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS worship (id TEXT PRIMARY KEY,church_id TEXT REFERENCE
 CREATE TABLE IF NOT EXISTS worship_events (id TEXT PRIMARY KEY,session_id TEXT REFERENCES worship(id),request_id TEXT NOT NULL,actor_id TEXT REFERENCES users(id),sequence INTEGER NOT NULL,data TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(session_id,request_id));
 CREATE TABLE IF NOT EXISTS content (id TEXT PRIMARY KEY,church_id TEXT REFERENCES churches(id),kind TEXT NOT NULL,data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS personal (id TEXT PRIMARY KEY,user_id TEXT REFERENCES users(id),kind TEXT NOT NULL,data TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS prayers (id TEXT PRIMARY KEY,church_id TEXT REFERENCES churches(id),user_id TEXT REFERENCES users(id),status TEXT NOT NULL CHECK(status IN ('private','pending_publication','published')),body TEXT NOT NULL,created_at TEXT NOT NULL,moderator_id TEXT REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS prayers (id TEXT PRIMARY KEY,church_id TEXT REFERENCES churches(id),user_id TEXT REFERENCES users(id),status TEXT NOT NULL CHECK(status IN ('private','pending_publication','published')),body TEXT NOT NULL,created_at TEXT NOT NULL,moderator_id TEXT REFERENCES users(id),moderated_at TEXT);
 CREATE TABLE IF NOT EXISTS registrations (event_id TEXT REFERENCES content(id),user_id TEXT REFERENCES users(id),PRIMARY KEY(event_id,user_id));
 CREATE TABLE IF NOT EXISTS progress (user_id TEXT REFERENCES users(id),plan_id TEXT REFERENCES content(id),day INTEGER NOT NULL,PRIMARY KEY(user_id,plan_id,day));
 CREATE INDEX IF NOT EXISTS content_church_kind ON content(church_id,kind);

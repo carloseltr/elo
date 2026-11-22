@@ -6,6 +6,13 @@ export function openDb(path: string) {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+  if (
+    !db
+      .prepare("PRAGMA table_info(prayers)")
+      .all()
+      .some((column) => column.name === "moderated_at")
+  )
+    db.exec("ALTER TABLE prayers ADD COLUMN moderated_at TEXT");
   return db;
 }
 export type DB = ReturnType<typeof openDb>;

@@ -13,7 +13,7 @@ export function Reader({
   actions?: boolean;
 }) {
   const [size, setSize] = useState(24),
-    [note, setNote] = useState(false),
+    [note, setNote] = useState<WorshipItem | null>(null),
     [body, setBody] = useState(""),
     [saving, setSaving] = useState(false);
   const { me, notify } = useSession();
@@ -25,8 +25,9 @@ export function Reader({
     setSaving(true);
     try {
       await send("/me/" + kind, {
-        title: item.reference,
-        reference: item.reference,
+        title: (kind === "notes" && note ? note : item).reference,
+        reference: (kind === "notes" && note ? note : item).reference,
+        itemId: (kind === "notes" && note ? note : item).id,
         body: kind === "notes" ? body : "",
       });
       notify(
@@ -34,7 +35,7 @@ export function Reader({
           ? "Anotação salva no seu espaço."
           : "Referência salva nos favoritos.",
       );
-      setNote(false);
+      setNote(null);
       setBody("");
     } catch (e) {
       notify((e as Error).message);
@@ -103,22 +104,27 @@ export function Reader({
           <button
             className="btn secondary"
             onClick={() => {
-              if (me.user) setNote(true);
+              if (me.user) setNote({ ...item });
               else notify("Escolha um perfil para fazer anotações.");
             }}
           >
             <NotebookPen size={17} />
             Fazer anotação
           </button>
-          <Link className="text-link" to="/aprender">
-            Entender a passagem
-          </Link>
+          {item.kind === "scripture" && (
+            <Link
+              className="text-link"
+              to={"/aprender?reference=" + encodeURIComponent(item.reference)}
+            >
+              Entender a passagem
+            </Link>
+          )}
         </div>
       )}
       {note && (
         <Modal
-          title={"Anotar · " + item.reference}
-          onClose={() => setNote(false)}
+          title={"Anotar · " + note.reference}
+          onClose={() => setNote(null)}
         >
           <form
             onSubmit={(e) => {

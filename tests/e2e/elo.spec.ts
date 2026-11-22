@@ -193,8 +193,12 @@ test("navigation starts the next page at the top", async ({ page }) => {
     .getByRole("link", { name: /O que significa permanecer em Jesus/ })
     .click();
   await expect(
-    page.getByRole("heading", { name: "O que significa permanecer em Jesus?" }),
+    page.getByRole("heading", {
+      name: "O que significa permanecer em Jesus?",
+      level: 1,
+    }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/\/aprender\/estudo-permanecer/);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 test("reader font adjustment works on a small phone", async ({ page }) => {
@@ -211,4 +215,240 @@ test("reader font adjustment works on a small phone", async ({ page }) => {
     .locator(".scripture-text")
     .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(after).toBeGreaterThan(before);
+});
+test("worship reconnects to the current snapshot after missing publications", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/culto/ELO123");
+  await expect(page.getByText("Conectado à igreja")).toBeVisible();
+  const operator = await browser.newContext();
+  await operator.request.post("http://127.0.0.1:4174/api/demo/sessions", {
+    data: { profile: "admin" },
+  });
+  await page.context().setOffline(true);
+  for (const [index, itemId] of [
+    "joao-15-5",
+    "salmos-23",
+    "mateus-6",
+  ].entries()) {
+    const state = await (
+      await operator.request.get(
+        "http://127.0.0.1:4174/api/worship/culto-esperanca",
+      )
+    ).json();
+    await operator.request.post(
+      "http://127.0.0.1:4174/api/worship/culto-esperanca/publish",
+      {
+        data: {
+          expectedSequence: state.sequence,
+          requestId: "reconnect-" + index,
+          item: { id: itemId },
+        },
+      },
+    );
+  }
+  await page.context().setOffline(false);
+  await expect(
+    page.getByRole("heading", { name: "Mateus 6", exact: true }),
+  ).toBeVisible({ timeout: 10000 });
+  await operator.close();
+});
+test("switching profile updates private data in another tab sharing cookies", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Perfis de demonstração" }).click();
+  await page.getByRole("button", { name: "Fiel · Lucas" }).click();
+  await expect(
+    page.getByRole("button", { name: "Sair do perfil" }),
+  ).toBeVisible();
+  await page.request.post("/api/me/notes", {
+    data: {
+      title: "Registro pessoal entre abas",
+      body: "Não mostrar em outro perfil.",
+    },
+  });
+  const other = await context.newPage();
+  await other.goto("/meu-espaco");
+  await expect(other.getByText("Registro pessoal entre abas")).toBeVisible();
+  await page.getByRole("button", { name: "Perfis de demonstração" }).click();
+  await page.getByRole("button", { name: "Equipe de mídia" }).click();
+  await expect(other.getByText("Registro pessoal entre abas")).toHaveCount(0);
+});
+test("church switch leaves details from the previous community", async ({
+  page,
+}) => {
+  await page.goto("/comunidade/evento-encontro");
+  await expect(
+    page.getByRole("heading", { name: "Encontro de jovens" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "CE Comunidade Esperança Minha igreja" })
+    .click();
+  await page.getByRole("button", { name: /IC Igreja do Caminho/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Encontro de jovens" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Sua fé encontra companhia." }),
+  ).toBeVisible();
+});
+test("library returns to the exact worship session originally joined", async ({
+  page,
+  context,
+}) => {
+  await context.request.post("http://127.0.0.1:4174/api/demo/sessions", {
+    data: { profile: "admin" },
+  });
+  const created = await (
+    await context.request.post(
+      "http://127.0.0.1:4174/api/churches/esperanca/worship",
+      { data: { title: "Encontro especial para acompanhar" } },
+    )
+  ).json();
+  await page.goto("/culto/" + created.code);
+  await expect(
+    page.getByRole("heading", { name: "Encontro especial para acompanhar" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Consultar outra passagem" }).click();
+  await page.getByRole("link", { name: "Voltar ao culto ao vivo" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Encontro especial para acompanhar" }),
+  ).toBeVisible();
+});
+test("live note keeps the passage captured when the editor opened", async ({
+  page,
+  context,
+}) => {
+  await context.request.post("http://127.0.0.1:4174/api/demo/sessions", {
+    data: { profile: "admin" },
+  });
+  let state = await (
+    await context.request.get(
+      "http://127.0.0.1:4174/api/worship/culto-esperanca",
+    )
+  ).json();
+  await context.request.post(
+    "http://127.0.0.1:4174/api/worship/culto-esperanca/publish",
+    {
+      data: {
+        expectedSequence: state.sequence,
+        requestId: "note-before",
+        item: { id: "joao-15-5" },
+      },
+    },
+  );
+  await page.goto("/culto/ELO123");
+  await expect(page.getByRole("heading", { name: "João 15:5" })).toBeVisible();
+  await page.getByRole("button", { name: "Fazer anotação" }).click();
+  await page
+    .getByLabel("Seu texto")
+    .fill("Anotação da videira antes da atualização.");
+  state = await (
+    await context.request.get(
+      "http://127.0.0.1:4174/api/worship/culto-esperanca",
+    )
+  ).json();
+  await context.request.post(
+    "http://127.0.0.1:4174/api/worship/culto-esperanca/publish",
+    {
+      data: {
+        expectedSequence: state.sequence,
+        requestId: "note-after",
+        item: { id: "salmos-23" },
+      },
+    },
+  );
+  await expect(
+    page.getByRole("heading", { name: "Salmos 23", exact: true }),
+  ).toBeAttached();
+  await page.getByRole("button", { name: "Salvar anotação" }).click();
+  const notes = await (
+    await context.request.get("http://127.0.0.1:4174/api/me/notes")
+  ).json();
+  expect(
+    notes.find(
+      (n: { body: string }) =>
+        n.body === "Anotação da videira antes da atualização.",
+    ).reference,
+  ).toBe("João 15:5");
+});
+test("saved hymn opens as an exact hymn item", async ({ page, context }) => {
+  await context.request.post("http://127.0.0.1:4174/api/demo/sessions", {
+    data: { profile: "member" },
+  });
+  await page.goto("/biblia?item=harpa-1");
+  await expect(
+    page.getByRole("heading", { name: "Harpa 1 · Chuvas de graça" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Salvar referência" }).click();
+  await expect(page.getByRole("status")).toContainText("Referência salva");
+  await page.goto("/meu-espaco");
+  await page.getByRole("button", { name: "Favoritos", exact: true }).click();
+  await page.getByRole("link", { name: "Consultar na biblioteca" }).click();
+  await expect(page).toHaveURL(/\/biblia/);
+  await expect(page.locator(".reader h2")).toHaveText(
+    "Harpa 1 · Chuvas de graça",
+  );
+});
+test("plan resumes at the next unfinished day", async ({ page, context }) => {
+  await context.request.post("http://127.0.0.1:4174/api/demo/sessions", {
+    data: { profile: "member" },
+  });
+  await context.request.post("http://127.0.0.1:4174/api/me/progress", {
+    data: { planId: "plano-recomecar", day: 1, completed: true },
+  });
+  await page.goto("/aprender/plano-recomecar");
+  await expect(
+    page.getByRole("heading", { name: "Confiar", exact: true }),
+  ).toBeVisible();
+});
+test("passage study links filter to the chapter being read", async ({
+  page,
+}) => {
+  await page.goto("/biblia?item=joao-15-5");
+  await expect(page.getByRole("heading", { name: "João 15:5" })).toBeVisible();
+  await page.getByRole("link", { name: "Entender a passagem" }).click();
+  await expect(
+    page.getByRole("heading", { name: "O que significa permanecer em Jesus?" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Comece o dia com presença" }),
+  ).toHaveCount(0);
+});
+test("home plan summary uses the actual number of reading days", async ({
+  page,
+  context,
+}) => {
+  await context.request.post("http://127.0.0.1:4174/api/demo/sessions", {
+    data: { profile: "admin" },
+  });
+  await context.request.post(
+    "http://127.0.0.1:4174/api/churches/esperanca/plans",
+    {
+      data: {
+        title: "Plano de dois dias",
+        body: "Uma sequência de dois encontros.",
+        status: "published",
+        days: [
+          {
+            title: "Dia um",
+            body: "Reflexão do primeiro dia.",
+            reference: "João 15",
+          },
+          {
+            title: "Dia dois",
+            body: "Reflexão do segundo dia.",
+            reference: "Salmos 23",
+          },
+        ],
+      },
+    },
+  );
+  await page.goto("/");
+  await expect(page.locator(".plan-card")).toContainText(
+    "2 dias · No seu ritmo",
+  );
 });

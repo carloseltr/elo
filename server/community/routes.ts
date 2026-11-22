@@ -44,6 +44,7 @@ export function communityRoutes(db: DB) {
     status: row.status,
     createdAt: row.created_at,
     author: row.display_name,
+    moderatedAt: row.moderated_at,
   });
   r.get("/churches/:churchId/prayers", (q, s) => {
     const u = requireIdentity(getIdentity(db, q)),
@@ -75,14 +76,9 @@ export function communityRoutes(db: DB) {
       .parse(q.body);
     const id = randomUUID(),
       status = v.share ? "pending_publication" : "private";
-    db.prepare("INSERT INTO prayers VALUES (?,?,?,?,?,?,NULL)").run(
-      id,
-      church,
-      u.id,
-      status,
-      v.body,
-      new Date().toISOString(),
-    );
+    db.prepare(
+      "INSERT INTO prayers (id,church_id,user_id,status,body,created_at) VALUES (?,?,?,?,?,?)",
+    ).run(id, church, u.id, status, v.body, new Date().toISOString());
     s.status(201).json(
       serialize(
         db
@@ -113,11 +109,9 @@ export function communityRoutes(db: DB) {
         );
     } else if (row.user_id !== u.id && !m.prayerTeam)
       throw new HttpError(403, "Sem permissão para alterar o pedido.");
-    db.prepare("UPDATE prayers SET status=?,moderator_id=? WHERE id=?").run(
-      status,
-      u.id,
-      String(row.id),
-    );
+    db.prepare(
+      "UPDATE prayers SET status=?,moderator_id=?,moderated_at=? WHERE id=?",
+    ).run(status, u.id, new Date().toISOString(), String(row.id));
     s.json({ ok: true });
   });
   r.delete("/prayers/:id", (q, s) => {

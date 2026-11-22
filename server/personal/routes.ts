@@ -9,6 +9,7 @@ const schema = z.object({
   title: z.string().trim().min(1).max(160),
   body: z.string().max(10000).default(""),
   reference: z.string().max(160).optional(),
+  itemId: z.string().max(100).optional(),
 });
 export function personalRoutes(db: DB) {
   const r = Router();

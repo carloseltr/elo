@@ -199,14 +199,18 @@ export function HomePage() {
             {plans.data[0] ? (
               <>
                 <div className="plan-days">
-                  <span>01</span>
-                  <span>02</span>
-                  <span>03</span>
+                  {plans.data[0].days?.slice(0, 5).map((_, index) => (
+                    <span key={index}>
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  ))}
                 </div>
                 <Link className="btn full" to={"/aprender/" + plans.data[0].id}>
                   Começar plano de leitura
                 </Link>
-                <small>3 dias · No seu ritmo</small>
+                <small>
+                  {plans.data[0].days?.length || 0} dias · No seu ritmo
+                </small>
               </>
             ) : (
               <Link className="btn full" to="/aprender">

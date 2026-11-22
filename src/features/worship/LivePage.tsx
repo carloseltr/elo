@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Radio, Wifi, WifiOff, Check, BookOpen } from "lucide-react";
 import { useSession } from "../../app/SessionProvider";
@@ -9,7 +9,7 @@ import { useWorshipStream } from "./useWorshipStream";
 import { PageTitle, LoadState, Empty, Tag } from "../../components/UI";
 export function LivePage() {
   const { code } = useParams(),
-    { church } = useSession();
+    { church, setChurch, setWorshipCode } = useSession();
   const list = useData<WorshipState[]>(
     !code ? "/churches/" + church.id + "/worship" : null,
     [],
@@ -28,6 +28,12 @@ export function LivePage() {
       stream.state || session.data || list.data.find((s) => s.id === liveId),
     [following, setFollowing] = useState(true),
     [frozen, setFrozen] = useState<WorshipState["current"]>(null);
+  useEffect(() => {
+    if (state) {
+      if (code && state.churchId !== church.id) setChurch(state.churchId);
+      setWorshipCode(state.code);
+    }
+  }, [state?.id]);
   return (
     <>
       <PageTitle
@@ -100,7 +106,7 @@ export function LivePage() {
             >
               Pausar acompanhamento
             </button>
-            <Link className="text-link" to="/biblia">
+            <Link className="text-link" to={"/biblia?from=" + state.code}>
               <BookOpen size={17} />
               Consultar outra passagem
             </Link>

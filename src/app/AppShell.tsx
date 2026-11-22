@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { NavLink, Link, Outlet, useLocation } from "react-router-dom";
+import { useState, useLayoutEffect } from "react";
+import {
+  NavLink,
+  Link,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import {
   House,
   BookOpen,
@@ -32,8 +38,17 @@ const navigation = [
   { path: "/meu-espaco", label: "Meu espaço", icon: NotebookPen },
 ];
 export function AppShell() {
-  const { me, church, churches, setChurch, can, login, logout, notify } =
-      useSession(),
+  const {
+      me,
+      church,
+      churches,
+      setChurch,
+      worshipCode,
+      can,
+      login,
+      logout,
+      notify,
+    } = useSession(),
     [profiles, setProfiles] = useState(false),
     [churchPicker, setChurchPicker] = useState(false),
     [logging, setLogging] = useState(false),
@@ -41,6 +56,10 @@ export function AppShell() {
       () => localStorage.getItem("elo-theme") === "dark",
     );
   const location = useLocation();
+  const navigate = useNavigate();
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
   const select = async (p: string) => {
     setLogging(true);
     try {
@@ -76,7 +95,15 @@ export function AppShell() {
         </button>
         <nav aria-label="Navegação principal">
           {navigation.map(({ path, label, icon: Icon }) => (
-            <NavLink key={path} to={path} end={path === "/"}>
+            <NavLink
+              key={path}
+              to={
+                path === "/culto" && worshipCode
+                  ? "/culto/" + worshipCode
+                  : path
+              }
+              end={path === "/"}
+            >
               <Icon size={20} />
               <span>{label}</span>
               {path === "/culto" && <span className="live-dot" />}
@@ -182,7 +209,13 @@ export function AppShell() {
           navigation[3],
           navigation[4],
         ].map(({ path, label, icon: Icon }) => (
-          <NavLink key={path} to={path} end={path === "/"}>
+          <NavLink
+            key={path}
+            to={
+              path === "/culto" && worshipCode ? "/culto/" + worshipCode : path
+            }
+            end={path === "/"}
+          >
             <Icon size={20} />
             <span>
               {label === "Culto ao vivo"
@@ -256,6 +289,7 @@ export function AppShell() {
                 key={c.id}
                 onClick={() => {
                   setChurch(c.id);
+                  navigate("/");
                   setChurchPicker(false);
                 }}
               >

@@ -148,11 +148,11 @@ export function CommunityPage() {
 }
 export function CommunityDetail() {
   const { id } = useParams(),
-    { me, can, notify } = useSession(),
+    { me, church, can, notify } = useSession(),
     content = useData<Content | null>(id ? "/content/" + id : null, null),
     registrations = useData<string[]>(me.user ? "/me/registrations" : null, []),
     [busy, setBusy] = useState(false);
-  const c = content.data,
+  const c = content.data?.churchId === church.id ? content.data : null,
     registered = !!id && registrations.data.includes(id);
   const toggle = async () => {
     if (!can()) {
@@ -184,6 +184,11 @@ export function CommunityDetail() {
         error={content.error}
         retry={content.reload}
       />
+      {content.data && !c && (
+        <Empty title="Este encontro pertence a outra igreja">
+          Volte para a comunidade selecionada.
+        </Empty>
+      )}
       {c && (
         <article className="community-detail">
           <div className="detail-symbol">

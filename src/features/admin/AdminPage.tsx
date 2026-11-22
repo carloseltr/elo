@@ -43,7 +43,9 @@ export function AdminPage() {
           church.id +
           "/" +
           active +
-          (can("admin") || ["studies", "plans"].includes(active)
+          (can("admin") ||
+          active === "groups" ||
+          ["studies", "plans"].includes(active)
             ? "?manage=1"
             : "")
       : null,

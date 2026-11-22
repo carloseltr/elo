@@ -63,6 +63,7 @@ export type Content = {
   createdAt: string;
 };
 export type PersonalItem = {
+  itemId?: string;
   id: string;
   kind: string;
   title: string;
@@ -72,6 +73,7 @@ export type PersonalItem = {
   data?: Record<string, unknown>;
 };
 export type Prayer = {
+  moderatedAt?: string | null;
   id: string;
   churchId: string;
   userId: string;

@@ -113,3 +113,57 @@ describe("community permissions and membership", () => {
     ).toBe(403);
   });
 });
+describe("moderation audit and leader workspace", () => {
+  it("records moderation time only after consent and returns only own groups to a leader", async () => {
+    const app = createApp({ dbPath: ":memory:", demoMode: true }),
+      admin = request.agent(app),
+      member = request.agent(app),
+      leader = request.agent(app);
+    for (const [client, profile] of [
+      [admin, "admin"],
+      [member, "member"],
+      [leader, "leader"],
+    ] as const)
+      await client.post("/api/demo/sessions").send({ profile });
+    const prayer = await member
+      .post("/api/churches/esperanca/prayers")
+      .send({ body: "Exemplo compartilhado", share: true });
+    await admin
+      .patch("/api/prayers/" + prayer.body.id)
+      .send({ status: "published" });
+    const list = await admin.get("/api/churches/esperanca/prayers");
+    expect(
+      list.body.find((p: { id: string }) => p.id === prayer.body.id)
+        .moderatedAt,
+    ).toMatch(/^\d{4}-\d\d-\d\dT/);
+    await admin
+      .post("/api/churches/esperanca/groups")
+      .send({
+        title: "Outro grupo visível",
+        body: "Texto de exemplo",
+        leaderId: "admin",
+        status: "published",
+      });
+    await leader
+      .patch("/api/churches/esperanca/groups/grupo-juntos")
+      .send({ status: "draft" });
+    const groups = await leader.get("/api/churches/esperanca/groups?manage=1");
+    expect(groups.status).toBe(200);
+    expect(groups.body.map((g: { id: string }) => g.id)).toEqual([
+      "grupo-juntos",
+    ]);
+    app.locals.db.close();
+  });
+});
+it("leader management includes own drafts and excludes other leaders groups", async () => {
+  const app = createApp({ dbPath: ":memory:", demoMode: true }),
+    leader = request.agent(app);
+  await leader.post("/api/demo/sessions").send({ profile: "leader" });
+  await leader
+    .patch("/api/churches/esperanca/groups/grupo-juntos")
+    .send({ status: "draft" });
+  const r = await leader.get("/api/churches/esperanca/groups?manage=1");
+  expect(r.status).toBe(200);
+  expect(r.body.map((g: { id: string }) => g.id)).toEqual(["grupo-juntos"]);
+  app.locals.db.close();
+});

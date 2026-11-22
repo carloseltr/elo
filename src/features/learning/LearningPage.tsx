@@ -1,11 +1,24 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { BookOpen, Check, Bookmark, Clock, Headphones } from "lucide-react";
 import { useSession } from "../../app/SessionProvider";
 import { useData, send } from "../../shared/api";
 import type { Content } from "../../shared/contracts";
 import { PageTitle, Empty, LoadState, Tag } from "../../components/UI";
+function chapterKey(ref: string) {
+  return (
+    ref
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .match(/^(.+?)\s+(\d+)/)
+      ?.slice(1)
+      .join(" ") || ""
+  );
+}
 export function LearningPage() {
+  const [params] = useSearchParams();
+  const reference = params.get("reference");
   const { church } = useSession(),
     [filter, setFilter] = useState("Tudo");
   const studies = useData<Content[]>("/churches/" + church.id + "/studies", []),
@@ -17,6 +30,12 @@ export function LearningPage() {
         title="Uma fé que cria raízes."
         description="Estudos e reflexões para caminhar com a Palavra durante a semana."
       />
+      {reference && (
+        <div className="notice">
+          Estudos ligados a {reference}
+          <Link to="/aprender">Ver todos</Link>
+        </div>
+      )}
       <div className="filter-tabs">
         {["Tudo", "Estudo bíblico", "Devocional", "Planos"].map((t) => (
           <button
@@ -39,7 +58,12 @@ export function LearningPage() {
       <div className="learning-grid">
         {filter !== "Planos" &&
           studies.data
-            .filter((s) => filter === "Tudo" || s.category === filter)
+            .filter(
+              (s) =>
+                (filter === "Tudo" || s.category === filter) &&
+                (!reference ||
+                  chapterKey(s.reference || "") === chapterKey(reference)),
+            )
             .map((s, i) => (
               <Link
                 className="learning-card"
@@ -60,7 +84,8 @@ export function LearningPage() {
                 </div>
               </Link>
             ))}
-        {(filter === "Tudo" || filter === "Planos") &&
+        {!reference &&
+          (filter === "Tudo" || filter === "Planos") &&
           plans.data.map((p) => (
             <Link
               className="learning-card plan-feature"
@@ -80,25 +105,42 @@ export function LearningPage() {
             </Link>
           ))}
       </div>
-      {!studies.loading && !studies.data.length && !plans.data.length && (
-        <Empty title="Vamos aprender juntos">
-          A liderança ainda não publicou estudos nesta igreja.
-        </Empty>
-      )}
+      {!studies.loading &&
+        (reference
+          ? !studies.data.some(
+              (s) => chapterKey(s.reference || "") === chapterKey(reference),
+            )
+          : !studies.data.length && !plans.data.length) && (
+          <Empty title="Vamos aprender juntos">
+            {reference
+              ? "Sua igreja ainda não publicou um estudo ligado a esta passagem."
+              : "A liderança ainda não publicou estudos nesta igreja."}
+          </Empty>
+        )}
     </>
   );
 }
 export function StudyPage() {
   const { id } = useParams(),
-    { me, notify } = useSession(),
+    { me, church, notify } = useSession(),
     content = useData<Content | null>(id ? "/content/" + id : null, null),
     progress = useData<{ planId: string; day: number }[]>(
       me.user ? "/me/progress" : null,
       [],
     ),
-    [day, setDay] = useState(0),
+    [selectedDay, setDay] = useState<number | null>(null),
     [saving, setSaving] = useState(false);
-  const study = content.data,
+  const study = content.data?.churchId === church.id ? content.data : null,
+    unfinished =
+      study?.days?.findIndex(
+        (_, index) =>
+          !progress.data.some((p) => p.planId === id && p.day === index + 1),
+      ) ?? 0,
+    day =
+      selectedDay ??
+      (unfinished === -1
+        ? Math.max(0, (study?.days?.length || 1) - 1)
+        : unfinished),
     completed = !!progress.data.find(
       (p) => p.planId === id && p.day === day + 1,
     ),
@@ -115,6 +157,7 @@ export function StudyPage() {
         day: day + 1,
         completed: !completed,
       });
+      setDay(day);
       progress.reload();
       notify(
         completed ? "Leitura desmarcada." : "Mais um passo na sua caminhada.",
@@ -135,6 +178,11 @@ export function StudyPage() {
         error={content.error}
         retry={content.reload}
       />
+      {content.data && !study && (
+        <Empty title="Este conteúdo pertence a outra igreja">
+          Volte para os estudos da comunidade selecionada.
+        </Empty>
+      )}
       {study && (
         <div className="study-detail">
           <header>

@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Search, BookOpen, Music2 } from "lucide-react";
 import { useData, api } from "../../shared/api";
 import type { WorshipItem } from "../../shared/contracts";
+import { useSession } from "../../app/SessionProvider";
 import { Reader } from "./Reader";
 import { PageTitle, LoadState, Empty } from "../../components/UI";
 export function LibraryPage() {
+  const { worshipCode } = useSession();
   const [params] = useSearchParams(),
     [query, setQuery] = useState(params.get("q") || ""),
-    [filter, setFilter] = useState<"scripture" | "hymn">("scripture"),
+    [filter, setFilter] = useState<"scripture" | "hymn">(
+      (params.get("q") || "").toLowerCase().startsWith("harpa")
+        ? "hymn"
+        : "scripture",
+    ),
     [selected, setSelected] = useState<WorshipItem | null>(null);
   const items = useData<WorshipItem[]>(
     "/library/search?q=" +
@@ -18,14 +24,38 @@ export function LibraryPage() {
   useEffect(() => {
     if (params.get("item"))
       api<WorshipItem>("/library/items/" + params.get("item"))
-        .then(setSelected)
+        .then((item) => {
+          setSelected(item);
+          setFilter(item.kind);
+        })
         .catch(() => setSelected(null));
   }, [params]);
+  useEffect(() => {
+    if (!params.get("item") && params.get("q")) {
+      const exact = items.data.find(
+        (item) => item.reference === params.get("q"),
+      );
+      if (exact) {
+        setSelected(exact);
+        setFilter(exact.kind);
+      }
+    }
+  }, [items.data, params]);
   return (
     <>
       <PageTitle
         title="A Palavra, perto de você."
         description="Leia com calma. Guarde o que toca o coração."
+        action={
+          (params.get("from") || worshipCode) && (
+            <Link
+              className="btn secondary"
+              to={"/culto/" + (params.get("from") || worshipCode)}
+            >
+              Voltar ao culto ao vivo
+            </Link>
+          )
+        }
       />
       <div className="library-layout">
         <aside className="library-browser">
