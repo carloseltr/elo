@@ -122,6 +122,17 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
           <button className="btn" disabled={working}>
             Continuar
           </button>
+          <button
+            type="button"
+            className="text-button"
+            disabled={working}
+            onClick={run(async () => {
+              await session.logout();
+              onClose();
+            })}
+          >
+            Sair sem concluir
+          </button>
         </form>
       </Modal>
     );
