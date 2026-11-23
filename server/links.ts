@@ -1,5 +1,6 @@
 import { Router } from "express";
 import type { AppLinksConfig } from "./config";
+import { renderPolicy } from "../src/shared/legal";
 
 const CODE = /^[A-Za-z0-9]{3,12}$/;
 const escape = (s: string) =>
@@ -57,7 +58,10 @@ export function appLinkRoutes(links: AppLinksConfig) {
 }
 
 /** Página leve para quem abre o link do culto sem o app instalado (sem servir a SPA). */
-export function landingRoutes(stores: StoreLinks) {
+export function landingRoutes(
+  stores: StoreLinks,
+  supportEmail: string | null = null,
+) {
   const r = Router();
   const page = (title: string, body: string) => `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -95,6 +99,25 @@ export function landingRoutes(stores: StoreLinks) {
       page(
         "Acompanhar culto · Elo",
         `<h1>Acompanhe o culto no Elo</h1><p>Abra o aplicativo, toque em “Culto ao vivo” e informe o código:</p><p class="code">${escape(code.toUpperCase())}</p>${storeList()}`,
+      ),
+    );
+  });
+  r.get("/privacidade", (_q, s) => {
+    const policy = renderPolicy(supportEmail);
+    s.type("html").send(
+      page(
+        policy.title,
+        (policy.draft
+          ? '<p style="background:#fff3cd;padding:12px;border-radius:6px"><strong>Rascunho em revisão.</strong> Este texto ainda não é a política vigente.</p>'
+          : "") +
+          `<h1>${escape(policy.title)}</h1>` +
+          policy.sections
+            .map(
+              (sec) =>
+                `<h2>${escape(sec.title)}</h2>` +
+                sec.paragraphs.map((p) => `<p>${escape(p)}</p>`).join(""),
+            )
+            .join(""),
       ),
     );
   });

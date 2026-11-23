@@ -12,9 +12,10 @@ import {
   CommunityDetail,
 } from "./features/community/CommunityPage";
 import { AdminPage } from "./features/admin/AdminPage";
+import { PrivacyPage } from "./features/legal/PrivacyPage";
 import { Empty, PageTitle } from "./components/UI";
 import { useSession } from "./app/SessionProvider";
-import { nativeBuild } from "./shared/platform";
+import { nativeBuild, supportEmail } from "./shared/platform";
 export function App() {
   return (
     <Routes>
@@ -32,6 +33,7 @@ export function App() {
         <Route path="painel/culto" element={<OperatorPage />} />
         <Route path="painel" element={<AdminPage />} />
         <Route path="sobre" element={<AboutPage />} />
+        <Route path="privacidade" element={<PrivacyPage />} />
         <Route
           path="*"
           element={
@@ -80,6 +82,18 @@ function AppAbout() {
       <p>
         Ao sair, a sessão deste aparelho é encerrada. Você pode excluir sua
         conta e seus registros pessoais a qualquer momento em “Minha conta”.
+        Leia a <Link to="/privacidade">política de privacidade</Link>.
+      </p>
+      <h2>Suporte</h2>
+      <p>
+        {supportEmail ? (
+          <>
+            Dúvidas, denúncias urgentes ou pedidos sobre seus dados:{" "}
+            <a href={"mailto:" + supportEmail}>{supportEmail}</a>.
+          </>
+        ) : (
+          "Contato de suporte ainda não configurado neste build."
+        )}
       </p>
       <h2>Conexão</h2>
       <p>

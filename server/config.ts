@@ -25,6 +25,7 @@ export type ServerConfig = {
   mail: MailConfig;
   appLinks: AppLinksConfig;
   stores: { appStore: string | null; playStore: string | null };
+  supportEmail: string | null;
 };
 
 export class ConfigError extends Error {
@@ -123,6 +124,10 @@ export function loadConfig(
     for (const origin of extraOrigins)
       if (origin.startsWith("http://"))
         problems.push(`Origem sem HTTPS não permitida em produção: ${origin}.`);
+    if (!env.SUPPORT_EMAIL?.includes("@"))
+      problems.push(
+        "SUPPORT_EMAIL é obrigatório em produção (contato de suporte e privacidade).",
+      );
     if (!env.DB_PATH)
       problems.push("DB_PATH é obrigatório em produção (volume persistente).");
   }
@@ -138,6 +143,7 @@ export function loadConfig(
     allowedOrigins: [...new Set([...NATIVE_ORIGINS, ...extraOrigins])],
     serveWeb: !production,
     mail,
+    supportEmail: env.SUPPORT_EMAIL?.trim() || null,
     stores: {
       appStore: env.APP_STORE_URL || null,
       playStore: env.PLAY_STORE_URL || null,

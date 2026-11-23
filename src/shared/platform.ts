@@ -14,4 +14,6 @@ export const apiBase = trimBase(env.VITE_API_BASE_URL);
 export const linkBase =
   trimBase(env.VITE_PUBLIC_LINK_BASE) ||
   (nativeBuild || typeof location === "undefined" ? "" : location.origin);
+/** Contato de suporte e privacidade exibido no app (exigido pelas lojas). */
+export const supportEmail = (env.VITE_SUPPORT_EMAIL || "").trim() || null;
 export const apiUrl = (path: string) => apiBase + "/api" + path;

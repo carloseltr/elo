@@ -166,9 +166,9 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
             {working ? "Enviando…" : "Receber código"}
           </button>
           <small className="muted">
-            Ao entrar, você concorda com o uso descrito em{" "}
-            <Link to="/sobre" onClick={onClose}>
-              Sobre o Elo
+            Ao entrar, você concorda com o uso descrito na{" "}
+            <Link to="/privacidade" onClick={onClose}>
+              política de privacidade
             </Link>
             .
           </small>

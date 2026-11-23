@@ -185,7 +185,10 @@ export function createApp(options: AppOptions) {
   // Somente API (produção): página leve para links do culto, sem a interface web.
   if (options.serveWeb === false)
     app.use(
-      landingRoutes(options.stores ?? { appStore: null, playStore: null }),
+      landingRoutes(
+        options.stores ?? { appStore: null, playStore: null },
+        options.supportEmail ?? null,
+      ),
     );
   app.use((error: unknown, _q: Request, s: Response, _n: NextFunction) => {
     if (

@@ -112,3 +112,19 @@ test("deletes the account from inside the app", async ({ page }) => {
     page.getByRole("button", { name: "Entrar na conta" }),
   ).toBeVisible();
 });
+
+test("shows the bundled privacy policy offline, flagged as draft", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("Comunidade Esperança").first()).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Sobre o Elo" }).click();
+  await page.getByRole("link", { name: "política de privacidade" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Política de privacidade do Elo" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Rascunho em revisão/)).toBeVisible();
+  await context.setOffline(false);
+});

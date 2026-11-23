@@ -57,4 +57,18 @@ describe("API-only landing", () => {
     expect((await request(a).get("/culto/%3Cscript%3E")).status).toBe(404);
     a.locals.db.close();
   });
+  it("publishes the privacy policy, flagged as draft until approved", async () => {
+    const a = createApp({
+      dbPath: ":memory:",
+      demoMode: false,
+      serveWeb: false,
+      supportEmail: "suporte@elo.example",
+    });
+    const r = await request(a).get("/privacidade");
+    expect(r.status).toBe(200);
+    expect(r.text).toContain("suporte@elo.example");
+    expect(r.text).toContain("Rascunho em revisão");
+    expect(r.text).toContain("[a definir:");
+    a.locals.db.close();
+  });
 });

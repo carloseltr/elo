@@ -23,6 +23,7 @@ Railway foi sugerido, mas não está confirmado. Qualquer provedor que atenda ao
 | `SMTP_URL` | `smtps://usuario:senha@host:465` | Do provedor de e-mail escolhido. |
 | `MAIL_FROM` | `Elo <acesso@seudominio>` | Domínio verificado no provedor (SPF/DKIM). |
 | `TRUST_PROXY` | `1` | Atrás do proxy HTTPS da hospedagem. |
+| `SUPPORT_EMAIL` | `suporte@seudominio` | Contato exibido em `/privacidade` (URL a informar às lojas). |
 
 O servidor **não inicia** se algum item faltar ou se `DEMO_MODE=true`.
 
@@ -51,11 +52,12 @@ Copie os arquivos para fora do servidor com acesso restrito (contêm dados pesso
 ```sh
 VITE_API_BASE_URL=https://api.seudominio \
 VITE_PUBLIC_LINK_BASE=https://api.seudominio \
+VITE_SUPPORT_EMAIL=suporte@seudominio \
 ELO_CHANNEL=production \
 npm run build:native
 ```
 
-O build é recusado sem API HTTPS. Para emulador com API local: `ELO_ALLOW_INSECURE_API=1 VITE_API_BASE_URL=http://10.0.2.2:4173 npm run build:native` (gera build de desenvolvimento com faixa visível).
+O build de produção é recusado sem API HTTPS, sem contato de suporte ou com a política de privacidade em rascunho (`src/shared/legal/privacy.json`). Para emulador com API local: `ELO_ALLOW_INSECURE_API=1 VITE_API_BASE_URL=http://10.0.2.2:4173 npm run build:native` (gera build de desenvolvimento com faixa visível).
 
 ## Verificação depois de implantar (a fazer)
 

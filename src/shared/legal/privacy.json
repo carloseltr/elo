@@ -1,0 +1,74 @@
+{
+  "approved": false,
+  "version": "rascunho-2026-11-23",
+  "values": {
+    "RESPONSAVEL": null,
+    "PRESTADORES": null,
+    "RETENCAO_BACKUP": null,
+    "POLITICA_MENORES": null
+  },
+  "title": "Política de privacidade do Elo",
+  "sections": [
+    {
+      "title": "Quem somos",
+      "paragraphs": [
+        "O Elo é um aplicativo para igrejas acompanharem cultos, estudos e a vida em comunidade. O responsável pelo tratamento dos dados é {{RESPONSAVEL}}. Contato para privacidade e suporte: {{CONTATO}}."
+      ]
+    },
+    {
+      "title": "Dados que tratamos",
+      "paragraphs": [
+        "Conta: e-mail e nome de exibição escolhido por você.",
+        "Participação: igrejas às quais você pediu vínculo, situação do vínculo e funções atribuídas pela liderança. A participação em uma igreja pode revelar convicção religiosa, considerada dado pessoal sensível pela LGPD.",
+        "Conteúdos que você cria: notas, diário, favoritos, progresso de leitura, inscrições em eventos, pedidos de oração e denúncias.",
+        "Dados técnicos: identificador de sessão guardado de forma protegida no aparelho e endereço IP usado temporariamente para limitar abusos. Não usamos publicidade, rastreamento entre aplicativos nem venda de dados."
+      ]
+    },
+    {
+      "title": "Para que usamos",
+      "paragraphs": [
+        "Para criar e proteger sua conta, enviar códigos de acesso, mostrar os conteúdos da sua igreja, guardar seus registros e permitir que a liderança administre a igreja.",
+        "Tratamos dados de participação religiosa e pedidos de oração com base no seu consentimento, manifestado ao solicitar vínculo e ao escolher compartilhar um pedido. Você pode retirar o consentimento saindo da igreja ou excluindo a conta."
+      ]
+    },
+    {
+      "title": "Quem pode ver",
+      "paragraphs": [
+        "Notas, diário, favoritos e progresso são só seus: a liderança e outros membros não os veem.",
+        "A liderança da igreja vê seu nome, seu vínculo e suas funções. Pedidos de oração privados são lidos apenas por você e pela equipe de oração autorizada; só aparecem para a comunidade se você pedir e a equipe aprovar.",
+        "Dados de uma igreja não ficam visíveis para outra.",
+        "Usamos prestadores de serviço para hospedagem e envio de e-mails, que tratam dados apenas para prestar esses serviços: {{PRESTADORES}}."
+      ]
+    },
+    {
+      "title": "Por quanto tempo",
+      "paragraphs": [
+        "Mantemos os dados enquanto a conta existir. Ao excluir a conta, apagamos seus registros pessoais; registros históricos da igreja (como itens publicados no culto e decisões de moderação) permanecem sem identificar você. Cópias de segurança são substituídas em até {{RETENCAO_BACKUP}}."
+      ]
+    },
+    {
+      "title": "Seus direitos",
+      "paragraphs": [
+        "Você pode acessar e corrigir seus dados no aplicativo e excluir a conta em “Minha conta”. Para confirmar tratamento, solicitar cópia, portabilidade ou informações sobre compartilhamento, escreva para {{CONTATO}}. Você também pode recorrer à Autoridade Nacional de Proteção de Dados (ANPD)."
+      ]
+    },
+    {
+      "title": "Segurança",
+      "paragraphs": [
+        "Conexões usam HTTPS. Sessões são guardadas no armazenamento seguro do aparelho e, no servidor, apenas em forma irreversível. Ao sair, a sessão do aparelho é encerrada."
+      ]
+    },
+    {
+      "title": "Crianças e adolescentes",
+      "paragraphs": [
+        "{{POLITICA_MENORES}}"
+      ]
+    },
+    {
+      "title": "Alterações",
+      "paragraphs": [
+        "Avisaremos no aplicativo sobre mudanças relevantes nesta política. Versão: {{VERSAO}}."
+      ]
+    }
+  ]
+}

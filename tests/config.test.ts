@@ -10,6 +10,7 @@ const production = {
   SMTP_URL: "smtps://user:pass@smtp.example:465",
   MAIL_FROM: "Elo <acesso@elo.example>",
   DB_PATH: "/data/elo.sqlite",
+  SUPPORT_EMAIL: "suporte@elo.example",
 };
 const problems = (env: Record<string, string>) => {
   try {
@@ -43,6 +44,7 @@ describe("environment separation", () => {
     expect(found.join(" ")).toMatch(/PUBLIC_BASE_URL/);
     expect(found.join(" ")).toMatch(/MAIL_TRANSPORT=smtp/);
     expect(found.join(" ")).toMatch(/DB_PATH/);
+    expect(found.join(" ")).toMatch(/SUPPORT_EMAIL/);
     expect(
       problems({ ...production, PUBLIC_BASE_URL: "http://api.elo.example" }),
     ).toHaveLength(1);

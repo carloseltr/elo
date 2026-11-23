@@ -49,10 +49,22 @@ describe("native build configuration", () => {
     expect(
       nativeBuildEnv({ VITE_API_BASE_URL: "http://127.0.0.1:4173" }).problems,
     ).toHaveLength(1);
-    const ok = nativeBuildEnv({
+    const approved = JSON.stringify({ approved: true, values: { A: "x" } });
+    const production = {
       VITE_API_BASE_URL: "https://api.elo.example/",
       ELO_CHANNEL: "production",
-    });
+      VITE_SUPPORT_EMAIL: "suporte@elo.example",
+    };
+    // A política versionada ainda é rascunho: o build de produção é recusado.
+    expect(nativeBuildEnv(production).problems.join(" ")).toMatch(/rascunho/);
+    expect(
+      nativeBuildEnv({
+        ...production,
+        VITE_SUPPORT_EMAIL: "",
+        ELO_POLICY_OVERRIDE: approved,
+      }).problems.join(" "),
+    ).toMatch(/VITE_SUPPORT_EMAIL/);
+    const ok = nativeBuildEnv({ ...production, ELO_POLICY_OVERRIDE: approved });
     expect(ok.problems).toEqual([]);
     expect(ok.vite.VITE_API_BASE_URL).toBe("https://api.elo.example");
     expect(ok.vite.VITE_ELO_TARGET).toBe("native");
@@ -114,5 +126,17 @@ describe("native project identity", async () => {
     expect(m.validAppId("Elo")).toBe(false);
     expect(m.validHost("localhost")).toBe(false);
     expect(m.validHost("api.elo.example")).toBe(true);
+  });
+});
+
+describe("privacy policy", async () => {
+  const { renderPolicy, policyProblems } = await import("../src/shared/legal");
+  it("fills the contact and marks missing owner decisions", () => {
+    const policy = renderPolicy("suporte@elo.example");
+    const text = JSON.stringify(policy);
+    expect(text).toContain("suporte@elo.example");
+    expect(text).not.toMatch(/\{\{/);
+    expect(policy.draft).toBe(true);
+    expect(policyProblems(null).join(" ")).toMatch(/e-mail de suporte/);
   });
 });
