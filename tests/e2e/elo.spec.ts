@@ -452,3 +452,32 @@ test("home plan summary uses the actual number of reading days", async ({
     "2 dias · No seu ritmo",
   );
 });
+test("member reports church content and leadership removes it", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Perfis de demonstração" }).click();
+  await page.getByRole("button", { name: "Fiel · Lucas" }).click();
+  await page.goto("/comunidade/evento-estudo");
+  await page.getByRole("button", { name: "Denunciar conteúdo" }).click();
+  await page.getByLabel("Propaganda ou spam").check();
+  await page.getByRole("button", { name: "Enviar denúncia" }).click();
+  await expect(
+    page.getByText("Denúncia enviada. A liderança vai analisar."),
+  ).toBeVisible();
+  const context = await browser.newContext();
+  const admin = await context.newPage();
+  await admin.goto("/");
+  await admin.getByRole("button", { name: "Perfis de demonstração" }).click();
+  await admin.getByRole("button", { name: "Pastor e administrador" }).click();
+  await admin.goto("/painel");
+  await admin.getByRole("button", { name: "Denúncias" }).click();
+  await expect(admin.getByText("Bíblia à mesa")).toBeVisible();
+  await admin.getByRole("button", { name: "Retirar da comunidade" }).click();
+  await expect(
+    admin.getByText("Conteúdo retirado da comunidade."),
+  ).toBeVisible();
+  await expect(admin.getByText("Nenhuma denúncia aberta.")).toBeVisible();
+  await context.close();
+});

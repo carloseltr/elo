@@ -3,6 +3,7 @@ import { Heart, LockKeyhole, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSession } from "../../app/SessionProvider";
 import { useData, api, send } from "../../shared/api";
+import { ReportButton, ReportsQueue } from "../../components/Report";
 import type { Prayer } from "../../shared/contracts";
 import {
   PageTitle,
@@ -54,6 +55,7 @@ export function PrayerPage() {
         </Link>
       </section>
       <MemberGate>
+        {prayerTeam && <ReportsQueue kind="prayer" />}
         <LoadState
           loading={prayers.loading}
           error={prayers.error}
@@ -108,6 +110,33 @@ export function PrayerPage() {
                         Tornar privado
                       </button>
                     )}
+                  </>
+                )}
+                {p.userId !== me.user?.id && p.status === "published" && (
+                  <>
+                    <ReportButton kind="prayer" id={p.id} />
+                    <button
+                      className="text-button"
+                      onClick={async () => {
+                        if (
+                          !window.confirm(
+                            "Ocultar os pedidos compartilhados de " +
+                              p.author +
+                              "? Você pode desfazer em Minha conta.",
+                          )
+                        )
+                          return;
+                        try {
+                          await send("/me/blocks", { userId: p.userId });
+                          prayers.reload();
+                          notify("Você não verá mais os pedidos desta pessoa.");
+                        } catch (e) {
+                          notify((e as Error).message);
+                        }
+                      }}
+                    >
+                      Ocultar pedidos desta pessoa
+                    </button>
                   </>
                 )}
                 {prayerTeam && p.status === "pending_publication" && (

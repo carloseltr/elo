@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { LockKeyhole, Mail } from "lucide-react";
 import { Modal } from "../components/UI";
 import { useSession } from "./SessionProvider";
+import { api, useData } from "../shared/api";
 
 type Step = "email" | "code" | "name";
 
@@ -41,6 +42,7 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
             </>
           )}
         </p>
+        <BlockedPeople />
         <div className="account-actions">
           <button
             className="btn secondary full"
@@ -209,5 +211,39 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
         </form>
       )}
     </Modal>
+  );
+}
+
+function BlockedPeople() {
+  const { notify } = useSession();
+  const blocked = useData<{ userId: string; displayName: string }[]>(
+    "/me/blocks",
+    [],
+  );
+  if (!blocked.data.length) return null;
+  return (
+    <section className="stack-form">
+      <h3>Pessoas ocultadas</h3>
+      {blocked.data.map((b) => (
+        <p key={b.userId}>
+          {b.displayName}{" "}
+          <button
+            className="text-button"
+            onClick={async () => {
+              try {
+                await api("/me/blocks/" + encodeURIComponent(b.userId), {
+                  method: "DELETE",
+                });
+                blocked.reload();
+              } catch (e) {
+                notify((e as Error).message);
+              }
+            }}
+          >
+            Mostrar novamente
+          </button>
+        </p>
+      ))}
+    </section>
   );
 }

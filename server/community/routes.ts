@@ -52,9 +52,9 @@ export function communityRoutes(db: DB) {
       m = requireRole(db, u, church);
     const rows = db
       .prepare(
-        "SELECT prayers.*,users.display_name FROM prayers JOIN users ON users.id=prayers.user_id WHERE church_id=? ORDER BY prayers.rowid DESC",
+        "SELECT prayers.*,users.display_name FROM prayers JOIN users ON users.id=prayers.user_id WHERE church_id=? AND NOT (prayers.status='published' AND prayers.user_id!=? AND prayers.user_id IN (SELECT blocked_id FROM user_blocks WHERE user_id=?)) ORDER BY prayers.rowid DESC",
       )
-      .all(church);
+      .all(church, u.id, u.id);
     s.json(
       rows
         .filter(

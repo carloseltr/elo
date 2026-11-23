@@ -3402,3 +3402,13 @@ legend {
   border-color: #a3312b;
   color: #fff;
 }
+.reports-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.reports-queue h2 {
+  font-size: 18px;
+  margin: 0;
+}

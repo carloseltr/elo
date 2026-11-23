@@ -233,12 +233,15 @@ export function deleteAccount(db: DB, userId: string) {
       "DELETE FROM prayers WHERE user_id=?",
       "DELETE FROM memberships WHERE user_id=?",
       "DELETE FROM auth_sessions WHERE user_id=?",
+      "DELETE FROM user_blocks WHERE user_id=? OR blocked_id=?",
+      "UPDATE reports SET reporter_id=NULL WHERE reporter_id=?",
+      "UPDATE reports SET resolved_by=NULL WHERE resolved_by=?",
       // Registros históricos da igreja permanecem, sem identificar a pessoa.
       "UPDATE prayers SET moderator_id=NULL WHERE moderator_id=?",
       "UPDATE worship SET operator_id=NULL WHERE operator_id=?",
       "UPDATE worship_events SET actor_id=NULL WHERE actor_id=?",
     ])
-      db.prepare(sql).run(userId);
+      db.prepare(sql).run(...Array(sql.split("?").length - 1).fill(userId));
     const rows = db
       .prepare("SELECT id,data FROM content WHERE data LIKE ?")
       .all("%" + userId + "%") as { id: string; data: string }[];

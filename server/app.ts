@@ -12,6 +12,7 @@ import { contentRoutes } from "./community/content";
 import { personalRoutes } from "./personal/routes";
 import { communityRoutes } from "./community/routes";
 import { adminRoutes } from "./admin/routes";
+import { safetyRoutes } from "./community/safety";
 import {
   DEMO_SESSION_MS,
   SESSION_COOKIE,
@@ -162,6 +163,7 @@ export function createApp(options: AppOptions) {
   });
   app.use("/api", authRoutes(db, mailer));
   app.use("/api", adminRoutes(db));
+  app.use("/api", safetyRoutes(db));
   app.use("/api", contentRoutes(db));
   app.use("/api", personalRoutes(db));
   app.use("/api", communityRoutes(db));

@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router-dom";
+import { ReportButton } from "../../components/Report";
 import {
   CalendarDays,
   MapPin,
@@ -230,9 +231,12 @@ export function CommunityDetail() {
               encontro da igreja.
             </div>
           )}
-          <p className="catalog-note">
-            Encontro fictício para demonstração do Elo.
-          </p>
+          {me.demoMode && (
+            <p className="catalog-note">
+              Encontro fictício para demonstração do Elo.
+            </p>
+          )}
+          <ReportButton kind="content" id={c.id} label="Denunciar conteúdo" />
         </article>
       )}
     </>

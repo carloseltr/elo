@@ -13,6 +13,7 @@ import { api, send, useData } from "../../shared/api";
 import type { Content, Member, Role } from "../../shared/contracts";
 import { PageTitle, Empty, LoadState, Modal, Tag } from "../../components/UI";
 import { ContentEditor } from "./ContentEditor";
+import { ReportsQueue } from "../../components/Report";
 const labels: Record<string, string> = {
   studies: "Estudos",
   plans: "Planos",
@@ -22,23 +23,24 @@ const labels: Record<string, string> = {
   ministries: "Ministérios",
   teams: "Equipes",
   memberships: "Membros",
+  reports: "Denúncias",
 };
 export function AdminPage() {
-  const { can, church, notify } = useSession(),
+  const { can, church, notify, me } = useSession(),
     [kind, setKind] = useState("studies"),
     [editing, setEditing] = useState<Content | true | null>(null),
     [member, setMember] = useState<Member | null>(null);
   const allowed = can("admin")
     ? Object.keys(labels)
     : can("editor")
-      ? ["studies", "plans"]
+      ? ["studies", "plans", "reports"]
       : can("group_leader")
         ? ["groups"]
         : [];
   const active = allowed.includes(kind) ? kind : allowed[0] || "studies";
   const data = useData<Content[]>(
     (can("admin") || can("editor") || can("group_leader")) &&
-      active !== "memberships"
+      !["memberships", "reports"].includes(active)
       ? "/churches/" +
           church.id +
           "/" +
@@ -68,7 +70,7 @@ export function AdminPage() {
         title="Cuidar de cada conexão."
         description="Organize os conteúdos, as pessoas e os encontros da sua igreja."
         action={
-          active !== "memberships" &&
+          !["memberships", "reports"].includes(active) &&
           (can("admin") || can("editor")) && (
             <button className="btn" onClick={() => setEditing(true)}>
               <Plus size={17} />
@@ -99,7 +101,8 @@ export function AdminPage() {
         <div>
           <BookOpen size={22} />
           <span>
-            <strong>{church.initials}</strong>Espaço de demonstração
+            <strong>{church.initials}</strong>
+            {me.demoMode ? "Espaço de demonstração" : church.name}
           </span>
         </div>
       </div>
@@ -125,7 +128,9 @@ export function AdminPage() {
           members.reload();
         }}
       />
-      {active === "memberships" ? (
+      {active === "reports" ? (
+        <ReportsQueue kind={can("admin") ? undefined : "content"} />
+      ) : active === "memberships" ? (
         <div className="member-list">
           {members.data.map((m) => (
             <article className="member-row" key={m.userId}>
@@ -320,6 +325,37 @@ function MemberEditor({
         </label>
         <button className="btn full" disabled={saving}>
           {saving ? "Salvando…" : "Salvar permissões"}
+        </button>
+        <button
+          type="button"
+          className="text-button danger"
+          disabled={saving}
+          onClick={async () => {
+            if (
+              !window.confirm(
+                "Remover " +
+                  member.displayName +
+                  " desta igreja? Os pedidos compartilhados voltam a ser privados.",
+              )
+            )
+              return;
+            setSaving(true);
+            try {
+              await api(
+                "/churches/" + church.id + "/memberships/" + member.userId,
+                { method: "DELETE" },
+              );
+              await refresh();
+              onSaved();
+              notify("Pessoa removida da igreja.");
+            } catch (e) {
+              notify((e as Error).message);
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          Remover da igreja
         </button>
       </form>
     </Modal>

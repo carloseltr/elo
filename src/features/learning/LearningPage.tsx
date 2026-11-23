@@ -1,4 +1,5 @@
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { ReportButton } from "../../components/Report";
 import { useState } from "react";
 import { BookOpen, Check, Bookmark, Clock, Headphones } from "lucide-react";
 import { useSession } from "../../app/SessionProvider";
@@ -243,8 +244,16 @@ export function StudyPage() {
             )}
           </article>
           <footer className="reading-footer">
-            Conteúdo editorial de demonstração. Leia as referências na sua
-            Bíblia e converse com a liderança sobre dúvidas de interpretação.
+            {me.demoMode
+              ? "Conteúdo editorial de demonstração. "
+              : `Conteúdo publicado por ${study.author}. `}
+            Leia as referências na sua Bíblia e converse com a liderança sobre
+            dúvidas de interpretação.{" "}
+            <ReportButton
+              kind="content"
+              id={study.id}
+              label="Denunciar conteúdo"
+            />
           </footer>
         </div>
       )}
