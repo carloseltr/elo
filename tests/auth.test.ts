@@ -298,3 +298,68 @@ describe("church leadership and account lifecycle", () => {
     expect((await request(app).get("/api/me").set(auth)).body.user).toBeNull();
   });
 });
+
+describe("store review account", () => {
+  it("signs in the configured reviewer with a fixed code, without sending email, under the same limits", async () => {
+    const box: Mail[] = [];
+    const review = createApp({
+      dbPath: ":memory:",
+      demoMode: false,
+      mailer: { send: async (m) => void box.push(m) },
+      reviewLogin: { email: "revisao@elo.example", code: "482915" },
+    });
+    const email = "Revisao@Elo.example";
+    await request(review)
+      .post("/api/auth/email/start")
+      .send({ email })
+      .expect(202);
+    expect(box).toHaveLength(0);
+    for (let i = 0; i < 5; i++)
+      await request(review)
+        .post("/api/auth/email/verify")
+        .send({ email, code: "111111" })
+        .expect(400);
+    expect(
+      (
+        await request(review)
+          .post("/api/auth/email/verify")
+          .send({ email, code: "482915" })
+      ).status,
+    ).toBe(429);
+    review.locals.db.close();
+  });
+  it("rejects weak reviewer codes", async () => {
+    const { loadConfig } = await import("../server/config");
+    for (const code of ["123456", "000000", "12345", "987654"])
+      expect(() =>
+        loadConfig({
+          REVIEW_LOGIN_EMAIL: "r@elo.example",
+          REVIEW_LOGIN_CODE: code,
+        }),
+      ).toThrow();
+    expect(
+      loadConfig({
+        REVIEW_LOGIN_EMAIL: "R@elo.example",
+        REVIEW_LOGIN_CODE: "482915",
+      }).reviewLogin,
+    ).toEqual({ email: "r@elo.example", code: "482915" });
+  });
+  it("lets the reviewer in with the right code", async () => {
+    const review = createApp({
+      dbPath: ":memory:",
+      demoMode: false,
+      mailer: { send: async () => {} },
+      reviewLogin: { email: "revisao@elo.example", code: "482915" },
+    });
+    await request(review)
+      .post("/api/auth/email/start")
+      .send({ email: "revisao@elo.example" })
+      .expect(202);
+    const r = await request(review)
+      .post("/api/auth/email/verify")
+      .send({ email: "revisao@elo.example", code: "482915", client: "native" });
+    expect(r.status).toBe(200);
+    expect(r.body.token).toBeTruthy();
+    review.locals.db.close();
+  });
+});

@@ -11,3 +11,4 @@ Observação do ambiente: o shell herda variáveis `GIT_CONFIG_*` incompletas; u
 
 ## Próximos passos (bloqueados por decisões/contas do proprietário)
 Hospedagem + domínio HTTPS, provedor SMTP, identificador/nome definitivos, ícone 1024 px, política de privacidade, Xcode/Android Studio+JDK, contas Apple/Google. Trabalho local possível sem isso: denúncia/bloqueio de conteúdo de usuários, ícones a partir de arte definitiva, intent-filter/Associated Domains quando o domínio existir.
+- 23/11 — Rodada “faça tudo” (trabalho local sem contas): denúncia/bloqueio/remoção de membros; `npm run native:configure` (links e identificador); ícones e telas de abertura provisórios (`npm run native:assets`); política de privacidade em rascunho no app e em `/privacidade`, bloqueando build de produção até aprovação; `SUPPORT_EMAIL` obrigatório em produção; conta de avaliação das lojas; `ficha-das-lojas.md`. 69 testes; e2e web 19/19 (prod); e2e do app 6/6.

@@ -161,7 +161,7 @@ export function createApp(options: AppOptions) {
         })),
     );
   });
-  app.use("/api", authRoutes(db, mailer));
+  app.use("/api", authRoutes(db, mailer, options.reviewLogin ?? null));
   app.use("/api", adminRoutes(db));
   app.use("/api", safetyRoutes(db));
   app.use("/api", contentRoutes(db));

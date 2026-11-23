@@ -14,8 +14,8 @@ Status: **nenhum binário foi compilado, assinado ou enviado.** Os projetos `ios
 | Provedor SMTP + domínio de envio | Códigos de acesso por e-mail | Contratação do proprietário |
 | Identificador definitivo do app | Fica permanente após o primeiro envio. Provisório: `app.elo.igreja` | Decisão do proprietário |
 | Nome definitivo | “Elo” é provisório; verificar disponibilidade nas lojas | Decisão do proprietário |
-| Política de privacidade (URL pública) e contato de suporte | Exigidos pelas duas lojas | Texto do proprietário |
-| Ícone 1024×1024 e telas de abertura | O ícone atual é 512 px e os projetos ainda usam o ícone padrão do Capacitor | Arte do proprietário |
+| Política de privacidade e contato de suporte | Rascunho pronto em `src/shared/legal/privacy.json` (app e `/privacidade`). Falta: responsável, prestadores, prazo de backup, regra para menores, aprovação e revisão jurídica (há dado sensível: convicção religiosa). O build de produção é recusado enquanto estiver em rascunho | Proprietário (idealmente com advogado) |
+| Arte definitiva (opcional) | Ícones e telas de abertura **provisórios** já gerados a partir da marca (`npm run native:assets`); substituir se houver arte final | Decisão do proprietário |
 
 ## Já preparado no código
 
@@ -25,14 +25,19 @@ Status: **nenhum binário foi compilado, assinado ou enviado.** Os projetos `ios
 - Exclusão de conta dentro do app (Minha conta → Excluir minha conta).
 - Token de sessão no Keychain/Keystore; backup automático do Android desativado.
 - `ITSAppUsesNonExemptEncryption=false` (apenas HTTPS padrão) — confirmar na submissão.
-- Associação de domínio (`/.well-known/...`) gerada pela API quando configurada.
+- Associação de domínio (`/.well-known/...`) gerada pela API quando configurada; `npm run native:configure -- --links <domínio>` configura Android (App Links) e iOS (Associated Domains).
+- `npm run native:configure -- --app-id <identificador>` aplica o identificador definitivo.
+- Conteúdo gerado por usuários: denúncia (sem identificar quem denuncia), retirada pela moderação, ocultar pedidos de uma pessoa, remoção de membros pela administração.
+- Conta de avaliação para o revisor (`REVIEW_LOGIN_EMAIL`/`REVIEW_LOGIN_CODE`).
+- Ícones e telas de abertura provisórios da marca, ícone iOS de 1024 px sem transparência.
+- Textos da ficha, respostas de privacidade e notas ao revisor: `ficha-das-lojas.md`.
 
 ## Passos depois de desbloquear
 
-1. Definir identificador e nome; ajustar `ELO_APP_ID`/projetos nativos antes do primeiro envio.
-2. Gerar ícones e telas de abertura (por exemplo `@capacitor/assets` a partir de arte 1024 px).
-3. iOS: equipe de assinatura no Xcode; capacidade **Associated Domains** com `applinks:<domínio>`; preencher `APPLE_APP_IDS` na API.
-4. Android: `intent-filter` com `android:autoVerify="true"` para `https://<domínio>/culto`; impressão digital do certificado de assinatura do Play em `ANDROID_SHA256_CERT_FINGERPRINTS`.
+1. Definir identificador e nome; `npm run native:configure -- --app-id ...` e `ELO_APP_ID` nos builds.
+2. Se houver arte definitiva, adaptar `scripts/generate-native-assets.mjs` e rodar `npm run native:assets`.
+3. Com o domínio: `npm run native:configure -- --links <domínio>`. iOS: equipe de assinatura no Xcode e capacidade Associated Domains no Apple Developer; `APPLE_APP_IDS` na API.
+4. Android: impressão digital do certificado de assinatura do Play em `ANDROID_SHA256_CERT_FINGERPRINTS`.
 5. Testar em simulador/emulador e aparelhos físicos: rede fraca, retomada, culto em dois aparelhos, logout offline, exclusão de conta.
 6. Preencher questionários de privacidade (App Privacy / Data safety): e-mail, nome, conteúdo criado pelo usuário; sem rastreamento nem anúncios.
 7. TestFlight e faixa de testes do Google Play; depois, envio para análise.
@@ -40,5 +45,5 @@ Status: **nenhum binário foi compilado, assinado ou enviado.** Os projetos `ios
 ## Riscos de análise
 
 - Apple 4.2 (funcionalidade mínima): reduzido por recursos reais (culto ao vivo, Bíblia offline, notas, comunidade), mas não eliminado.
-- Conteúdo gerado por usuários (pedidos de oração, grupos): as lojas podem exigir meios de denúncia/bloqueio além da moderação já existente. Verificar as diretrizes vigentes antes do envio.
+- Conteúdo gerado por usuários: denúncia, bloqueio e moderação já existem; confirmar nas diretrizes vigentes se o prazo de resposta e o contato publicado atendem.
 - Aprovação e prazos dependem das lojas; não há data garantida.

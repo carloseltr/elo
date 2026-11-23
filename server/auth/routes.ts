@@ -59,7 +59,17 @@ export function setSessionCookie(
   });
 }
 
-export function authRoutes(db: DB, mailer: Mailer | null) {
+/**
+ * Conta de avaliação das lojas: um único e-mail com código fixo, sem envio de e-mail.
+ * Mesmos limites de envio e de tentativas das demais contas.
+ */
+export type ReviewLogin = { email: string; code: string } | null;
+
+export function authRoutes(
+  db: DB,
+  mailer: Mailer | null,
+  review: ReviewLogin = null,
+) {
   const r = Router();
   const perEmailShort = createLimiter(1, 60_000),
     perEmailHour = createLimiter(5, 3_600_000),
@@ -88,7 +98,10 @@ export function authRoutes(db: DB, mailer: Mailer | null) {
         "Aguarde um pouco antes de pedir outro código.",
         "RATE_LIMITED",
       );
-    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const reviewer = review?.email === email;
+    const code = reviewer
+      ? review!.code
+      : String(randomInt(0, 1_000_000)).padStart(6, "0");
     db.prepare(
       "INSERT INTO email_codes VALUES (?,?,?,0) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0",
     ).run(
@@ -96,21 +109,22 @@ export function authRoutes(db: DB, mailer: Mailer | null) {
       codeHash(email, code).toString("hex"),
       Date.now() + CODE_TTL_MS,
     );
-    try {
-      await send.send({
-        to: email,
-        subject: "Seu código de acesso ao Elo",
-        text: `Seu código de acesso ao Elo é ${code}. Ele vale por 10 minutos. Se você não pediu este código, ignore esta mensagem.`,
-      });
-    } catch (error) {
-      db.prepare("DELETE FROM email_codes WHERE email=?").run(email);
-      console.error("Falha no envio do código de acesso", error);
-      throw new HttpError(
-        502,
-        "Não foi possível enviar o código agora. Tente novamente.",
-        "EMAIL_SEND_FAILED",
-      );
-    }
+    if (!reviewer)
+      try {
+        await send.send({
+          to: email,
+          subject: "Seu código de acesso ao Elo",
+          text: `Seu código de acesso ao Elo é ${code}. Ele vale por 10 minutos. Se você não pediu este código, ignore esta mensagem.`,
+        });
+      } catch (error) {
+        db.prepare("DELETE FROM email_codes WHERE email=?").run(email);
+        console.error("Falha no envio do código de acesso", error);
+        throw new HttpError(
+          502,
+          "Não foi possível enviar o código agora. Tente novamente.",
+          "EMAIL_SEND_FAILED",
+        );
+      }
     // Mesma resposta para e-mails novos e já cadastrados.
     s.status(202).json({ ok: true });
   });

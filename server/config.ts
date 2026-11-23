@@ -26,6 +26,7 @@ export type ServerConfig = {
   appLinks: AppLinksConfig;
   stores: { appStore: string | null; playStore: string | null };
   supportEmail: string | null;
+  reviewLogin: { email: string; code: string } | null;
 };
 
 export class ConfigError extends Error {
@@ -93,6 +94,20 @@ export function loadConfig(
   const port = Number(env.PORT || 4173);
   if (!Number.isInteger(port) || port <= 0) problems.push("PORT inválida.");
 
+  if (env.REVIEW_LOGIN_EMAIL || env.REVIEW_LOGIN_CODE) {
+    const code = env.REVIEW_LOGIN_CODE || "";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(env.REVIEW_LOGIN_EMAIL || ""))
+      problems.push("REVIEW_LOGIN_EMAIL inválido.");
+    if (
+      !/^\d{6}$/.test(code) ||
+      /^(\d)\1{5}$/.test(code) ||
+      "0123456789".includes(code) ||
+      "9876543210".includes(code)
+    )
+      problems.push(
+        "REVIEW_LOGIN_CODE deve ter 6 dígitos, sem repetições ou sequências.",
+      );
+  }
   for (const name of ["APP_STORE_URL", "PLAY_STORE_URL"])
     if (env[name] && !/^https:\/\//.test(env[name]!))
       problems.push(`${name} deve usar HTTPS.`);
@@ -144,6 +159,12 @@ export function loadConfig(
     serveWeb: !production,
     mail,
     supportEmail: env.SUPPORT_EMAIL?.trim() || null,
+    reviewLogin: env.REVIEW_LOGIN_EMAIL
+      ? {
+          email: env.REVIEW_LOGIN_EMAIL.trim().toLowerCase(),
+          code: env.REVIEW_LOGIN_CODE || "",
+        }
+      : null,
     stores: {
       appStore: env.APP_STORE_URL || null,
       playStore: env.PLAY_STORE_URL || null,
