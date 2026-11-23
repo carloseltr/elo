@@ -79,3 +79,40 @@ describe("native build configuration", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("native project identity", async () => {
+  // @ts-expect-error módulo JavaScript do build, sem tipos
+  const m = await import("../scripts/native-identity.mjs");
+  const { readFileSync } = await import("node:fs");
+  const manifest = readFileSync(
+    "android/app/src/main/AndroidManifest.xml",
+    "utf8",
+  );
+  const pbx = readFileSync("ios/App/App.xcodeproj/project.pbxproj", "utf8");
+  const gradle = readFileSync("android/app/build.gradle", "utf8");
+  it("adds verified Android app links once, replacing previous hosts", () => {
+    const once = m.androidWithAppLinks(manifest, "a.example.org");
+    const twice = m.androidWithAppLinks(once, "b.example.org");
+    expect(twice).toContain('android:host="b.example.org"');
+    expect(twice).not.toContain("a.example.org");
+    expect(twice.match(/autoVerify/g)).toHaveLength(1);
+    expect(twice).toContain("android.intent.category.LAUNCHER");
+  });
+  it("links the iOS target to associated domains entitlements idempotently", () => {
+    const once = m.pbxprojWithEntitlements(pbx);
+    expect(once.match(/CODE_SIGN_ENTITLEMENTS/g)).toHaveLength(2);
+    expect(m.pbxprojWithEntitlements(once)).toBe(once);
+    expect(m.iosEntitlements("a.example.org")).toContain(
+      "<string>applinks:a.example.org</string>",
+    );
+  });
+  it("changes the published identifiers and validates inputs", () => {
+    const next = m.withAppId({ pbx, gradle }, "br.com.igreja.elo");
+    expect(next.pbx).not.toContain("app.elo.igreja;");
+    expect(next.gradle).toContain('applicationId "br.com.igreja.elo"');
+    expect(next.gradle).toContain('namespace = "app.elo.igreja"');
+    expect(m.validAppId("Elo")).toBe(false);
+    expect(m.validHost("localhost")).toBe(false);
+    expect(m.validHost("api.elo.example")).toBe(true);
+  });
+});

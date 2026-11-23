@@ -18,7 +18,8 @@
     "cap:open:android": "cap open android",
     "church:create": "tsx scripts/church-create.ts",
     "test:e2e:native": "playwright test -c playwright.native.config.ts",
-    "db:backup": "tsx scripts/db-backup.ts"
+    "db:backup": "tsx scripts/db-backup.ts",
+    "native:configure": "node scripts/configure-native.mjs"
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "8.0.1",
