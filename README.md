@@ -1,6 +1,12 @@
 # Elo · Fé que nos aproxima
 
-Demonstração local funcional para igrejas evangélicas, com culto conectado, ensino e comunidade. Os perfis, as igrejas e os eventos são fictícios. O modo de demonstração permite escolher perfis conhecidos; não é autenticação pública para uma igreja real.
+Aplicativo de código aberto para igrejas evangélicas: culto conectado em tempo real, Bíblia, estudos e planos de leitura, notas privadas, oração com consentimento e moderação, comunidade e administração por igreja, com permissões e isolamento entre igrejas.
+
+- **Interface:** React + TypeScript (Vite), empacotada com Capacitor para iOS e Android.
+- **API:** Express em Node.js 24, SQLite e Server-Sent Events.
+- **Estado:** funcional como demonstração local e preparado para as lojas, mas **ainda não publicado nas lojas nem implantado em produção** (veja `docs/mobile/`).
+
+Este repositório traz uma demonstração com igrejas e perfis fictícios. O modo de demonstração permite escolher perfis conhecidos e não serve como autenticação pública. Os builds dos apps usam entrada por e-mail com código.
 
 ## Executar
 
@@ -104,3 +110,12 @@ Todas as Escrituras em português citadas são da **Bíblia Livre (BLIVRE)**, ©
 O script opcional `scripts/import-catalog.py` permite reconstruir a seleção a partir do arquivo USFM. Não é necessário executá-lo para usar o aplicativo.
 
 Estudos e devocionais são comentários originais de demonstração. Não constituem o texto bíblico. Foto do culto: https://images.unsplash.com/photo-1507692049790-de58290a4334 (Unsplash). Fontes locais: DM Sans e Lora, distribuídas pelos pacotes Fontsource com suas respectivas licenças. Ícones: Lucide.
+
+## Contribuir
+
+Contribuições são bem-vindas. Leia `CONTRIBUTING.md`. Para relatar falhas de segurança, siga `SECURITY.md` e não abra uma issue pública.
+
+## Licença
+
+Código sob a **GNU Affero General Public License v3.0 ou posterior** (`LICENSE`). Quem oferecer uma versão modificada do Elo como serviço em rede precisa disponibilizar o código-fonte correspondente aos usuários desse serviço. Textos bíblicos, fontes, ícones e imagem seguem suas próprias licenças, listadas em `THIRD_PARTY_NOTICES.md`.
+

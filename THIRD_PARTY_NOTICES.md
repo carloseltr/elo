@@ -2,7 +2,9 @@
 
 Scripture: Bíblia Livre, © 2018 Diego Santos, Mario Sérgio e Marco Teles, fevereiro de 2018. Creative Commons Attribution 4.0. https://ebible.org/porbr2018/copyright.htm and https://creativecommons.org/licenses/by/4.0/. The application contains selected chapters only; USFM formatting markers removed.
 
-Photography: https://images.unsplash.com/photo-1507692049790-de58290a4334 (Unsplash). No endorsement or affiliation implied.
+Photography: https://images.unsplash.com/photo-1507692049790-de58290a4334 (Unsplash), used under the Unsplash License (https://unsplash.com/license). It is not covered by the AGPL. No endorsement or affiliation implied.
+
+Native app icons and splash screens are rendered from the Elo wordmark set in Lora (SIL Open Font License 1.1). Capacitor and other npm dependencies keep their own licenses (mostly MIT), distributed with each package.
 
 The following font and icon licenses accompany the compiled assets. Other JavaScript dependency licenses are distributed with their npm packages and remain applicable.
 
