@@ -1,4 +1,12 @@
 const CODE = /^[A-Za-z0-9]{3,12}$/;
+const INVITE = /^[A-Za-z2-9]{8}$/;
+
+/** Link público de convite para entrar na igreja. */
+export function inviteLink(linkBase: string, code: string) {
+  return linkBase && INVITE.test(code)
+    ? linkBase + "/convite/" + code.toUpperCase()
+    : null;
+}
 
 export const trimBase = (value: string | undefined) =>
   (value || "").trim().replace(/\/+$/, "");
@@ -29,5 +37,7 @@ export function routeFromUrl(raw: string, linkBase: string): string | null {
   if (parts[0] === "culto" && parts.length === 1) return "/culto";
   if (parts[0] === "culto" && parts.length === 2 && CODE.test(parts[1]))
     return "/culto/" + parts[1].toUpperCase();
+  if (parts[0] === "convite" && parts.length === 2 && INVITE.test(parts[1]))
+    return "/convite/" + parts[1].toUpperCase();
   return null;
 }

@@ -15,6 +15,7 @@ export function androidWithAppLinks(manifest, host) {
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${host}" android:pathPrefix="/culto" />
+                <data android:scheme="https" android:host="${host}" android:pathPrefix="/convite" />
             </intent-filter>
             ${END}`;
   const cleaned = manifest.replace(

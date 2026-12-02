@@ -103,6 +103,8 @@ export function createApp(options: AppOptions) {
       memberships: rows.map((r) => getMembership(db, user!.id, r.church_id)),
       demoMode: options.demoMode,
       auth: { email: !!mailer },
+      platformAdmin:
+        !!user?.email && (options.platformAdmins ?? []).includes(user.email),
     });
   });
   app.post("/api/demo/sessions", (q, s) => {

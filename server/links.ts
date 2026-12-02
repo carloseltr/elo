@@ -31,7 +31,11 @@ export function appLinkRoutes(links: AppLinksConfig) {
           details: [
             {
               appIDs: links.appleAppIds,
-              components: [{ "/": "/culto/*" }, { "/": "/culto" }],
+              components: [
+                { "/": "/culto/*" },
+                { "/": "/culto" },
+                { "/": "/convite/*" },
+              ],
             },
           ],
         },
@@ -99,6 +103,21 @@ export function landingRoutes(
       page(
         "Acompanhar culto · Elo",
         `<h1>Acompanhe o culto no Elo</h1><p>Abra o aplicativo, toque em “Culto ao vivo” e informe o código:</p><p class="code">${escape(code.toUpperCase())}</p>${storeList()}`,
+      ),
+    );
+  });
+  r.get("/convite/:code", (q, s) => {
+    const code = String(q.params.code);
+    if (!/^[A-Za-z2-9]{8}$/.test(code)) {
+      s.status(404)
+        .type("html")
+        .send(page("Elo", "<h1>Convite não encontrado</h1>"));
+      return;
+    }
+    s.type("html").send(
+      page(
+        "Convite · Elo",
+        `<h1>Você foi convidado para uma igreja no Elo</h1><p>Abra o aplicativo, entre na sua conta e use o código de convite:</p><p class="code">${escape(code.toUpperCase())}</p>${storeList()}`,
       ),
     );
   });

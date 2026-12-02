@@ -14,6 +14,8 @@ import type { Content, Member, Role } from "../../shared/contracts";
 import { PageTitle, Empty, LoadState, Modal, Tag } from "../../components/UI";
 import { ContentEditor } from "./ContentEditor";
 import { ReportsQueue } from "../../components/Report";
+import { InvitesPanel } from "../church/InvitesPanel";
+import { AccountBanner } from "../church/AccountBanner";
 const labels: Record<string, string> = {
   studies: "Estudos",
   plans: "Planos",
@@ -23,6 +25,7 @@ const labels: Record<string, string> = {
   ministries: "Ministérios",
   teams: "Equipes",
   memberships: "Membros",
+  invites: "Convites",
   reports: "Denúncias",
 };
 export function AdminPage() {
@@ -40,7 +43,7 @@ export function AdminPage() {
   const active = allowed.includes(kind) ? kind : allowed[0] || "studies";
   const data = useData<Content[]>(
     (can("admin") || can("editor") || can("group_leader")) &&
-      !["memberships", "reports"].includes(active)
+      !["memberships", "reports", "invites"].includes(active)
       ? "/churches/" +
           church.id +
           "/" +
@@ -70,7 +73,7 @@ export function AdminPage() {
         title="Cuidar de cada conexão."
         description="Organize os conteúdos, as pessoas e os encontros da sua igreja."
         action={
-          !["memberships", "reports"].includes(active) &&
+          !["memberships", "reports", "invites"].includes(active) &&
           (can("admin") || can("editor")) && (
             <button className="btn" onClick={() => setEditing(true)}>
               <Plus size={17} />
@@ -79,6 +82,7 @@ export function AdminPage() {
           )
         }
       />
+      <AccountBanner />
       <div className="admin-summary">
         <div>
           <Users size={22} />
@@ -128,7 +132,9 @@ export function AdminPage() {
           members.reload();
         }}
       />
-      {active === "reports" ? (
+      {active === "invites" ? (
+        <InvitesPanel />
+      ) : active === "reports" ? (
         <ReportsQueue kind={can("admin") ? undefined : "content"} />
       ) : active === "memberships" ? (
         <div className="member-list">

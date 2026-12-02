@@ -44,6 +44,7 @@ export type Me = {
   demoMode: boolean;
   /** Formas de entrada disponíveis neste servidor. */
   auth?: { email: boolean };
+  platformAdmin?: boolean;
 };
 export type Content = {
   id: string;

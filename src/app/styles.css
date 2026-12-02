@@ -3412,3 +3412,48 @@ legend {
   font-size: 18px;
   margin: 0;
 }
+.welcome-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.welcome-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.welcome-card h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.welcome-card p {
+  margin: 0;
+}
+.invite-card {
+  align-items: flex-start;
+  max-width: 460px;
+}
+.invite-card img {
+  width: 140px;
+  height: 140px;
+}
+.invite-entry,
+.invite-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 16px 0;
+}
+.invite-entry label {
+  flex: 1;
+  min-width: 200px;
+}
+.signup-form {
+  max-width: 520px;
+}

@@ -13,6 +13,9 @@ import {
 } from "./features/community/CommunityPage";
 import { AdminPage } from "./features/admin/AdminPage";
 import { PrivacyPage } from "./features/legal/PrivacyPage";
+import { InvitePage } from "./features/church/InvitePage";
+import { ChurchSignupPage } from "./features/church/ChurchSignupPage";
+import { PlatformPage } from "./features/church/PlatformPage";
 import { Empty, PageTitle } from "./components/UI";
 import { useSession } from "./app/SessionProvider";
 import { nativeBuild, supportEmail } from "./shared/platform";
@@ -34,6 +37,9 @@ export function App() {
         <Route path="painel" element={<AdminPage />} />
         <Route path="sobre" element={<AboutPage />} />
         <Route path="privacidade" element={<PrivacyPage />} />
+        <Route path="convite/:code" element={<InvitePage />} />
+        <Route path="cadastrar-igreja" element={<ChurchSignupPage />} />
+        <Route path="plataforma" element={<PlatformPage />} />
         <Route
           path="*"
           element={

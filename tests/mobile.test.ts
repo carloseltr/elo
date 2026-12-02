@@ -140,3 +140,20 @@ describe("privacy policy", async () => {
     expect(policyProblems(null).join(" ")).toMatch(/e-mail de suporte/);
   });
 });
+
+describe("invite links", async () => {
+  const { inviteLink } = await import("../src/shared/links");
+  it("opens invites only for valid codes on the configured domain", () => {
+    expect(routeFromUrl("https://elo.example/convite/abcd2345", base)).toBe(
+      "/convite/ABCD2345",
+    );
+    expect(routeFromUrl("https://elo.example/convite/ABC", base)).toBeNull();
+    expect(
+      routeFromUrl("https://elo.example/convite/ABCD0101", base),
+    ).toBeNull();
+    expect(inviteLink(base, "abcd2345")).toBe(
+      "https://elo.example/convite/ABCD2345",
+    );
+    expect(inviteLink("", "ABCD2345")).toBeNull();
+  });
+});

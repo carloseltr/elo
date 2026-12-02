@@ -128,3 +128,34 @@ test("shows the bundled privacy policy offline, flagged as draft", async ({
   await expect(page.getByText(/Rascunho em revisão/)).toBeVisible();
   await context.setOffline(false);
 });
+
+test("joins a church through an invite link", async ({ page, request }) => {
+  const api = "http://127.0.0.1:4176/api";
+  await request.post(api + "/demo/sessions", { data: { profile: "admin" } });
+  const { code } = await (
+    await request.post(api + "/churches/esperanca/invites", {
+      data: { autoApprove: true },
+    })
+  ).json();
+  await page.goto("/convite/" + code);
+  await expect(
+    page.getByRole("heading", { name: "Comunidade Esperança" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Entrar para participar" }).click();
+  await page.getByLabel("Seu e-mail").fill("convidada@exemplo.org");
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await page
+    .getByLabel("Código de acesso")
+    .fill(await latestCode("convidada@exemplo.org"));
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByLabel("Nome de exibição").fill("Clara");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Participar desta igreja" }).click();
+  await expect(
+    page.getByText("Bem-vindo! Você agora participa desta igreja."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Oração" }).first().click();
+  await expect(
+    page.getByRole("button", { name: "Pedir oração" }),
+  ).toBeVisible();
+});

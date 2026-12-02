@@ -31,6 +31,11 @@ import { Modal } from "../components/UI";
 import { InstallPrompt, OfflineNotice } from "../components/InstallPrompt";
 import { apiBase, channel, nativeBuild } from "../shared/platform";
 import { AccountModal } from "./AccountModal";
+import { WelcomePage } from "../features/church/WelcomePage";
+
+/** Telas que funcionam sem uma igreja selecionada. */
+const CHURCHLESS =
+  /^\/(culto|biblia|sobre|privacidade|convite|cadastrar-igreja|plataforma|meu-espaco)(\/|$)/;
 
 /** Pede a abertura da janela de conta a partir de qualquer tela. */
 export const OPEN_ACCOUNT_EVENT = "elo:open-account";
@@ -233,6 +238,8 @@ export function AppShell() {
             <p className="muted" role="status">
               Carregando…
             </p>
+          ) : !church.id && !CHURCHLESS.test(location.pathname) ? (
+            <WelcomePage />
           ) : (
             <Outlet />
           )}
@@ -367,7 +374,45 @@ export function AppShell() {
               </button>
             ))}
           </div>
-          {me.user && !can() && <MembershipRequest />}
+          {me.user && !can() && church.id && <MembershipRequest />}
+          <form
+            className="invite-entry"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const code = new FormData(e.currentTarget)
+                .get("invite")
+                ?.toString()
+                .trim()
+                .toUpperCase();
+              if (!code) return;
+              setChurchPicker(false);
+              navigate("/convite/" + encodeURIComponent(code));
+            }}
+          >
+            <label>
+              Entrar em outra igreja com código de convite
+              <input name="invite" maxLength={8} autoCapitalize="characters" />
+            </label>
+            <button className="btn secondary">Ver convite</button>
+          </form>
+          {!nativeBuild && (
+            <p className="muted">
+              <Link
+                to="/cadastrar-igreja"
+                onClick={() => setChurchPicker(false)}
+              >
+                Cadastrar uma igreja
+              </Link>
+              {me.platformAdmin && (
+                <>
+                  {" · "}
+                  <Link to="/plataforma" onClick={() => setChurchPicker(false)}>
+                    Console da plataforma
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
         </Modal>
       )}
     </div>

@@ -33,6 +33,8 @@ type Session = {
   deleteAccount: () => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Recarrega o diretório (após criar a igreja ou aceitar um convite). */
+  reloadChurches: () => Promise<Church[]>;
   notify: (message: string) => void;
   busy: boolean;
 };
@@ -113,14 +115,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (version === epoch.current) setMe(m);
   };
   useEffect(() => {
-    Promise.all([
-      loadToken().then(refresh),
-      api<Church[]>("/churches").then((list) => {
-        setChurches(list);
-        // Diretório público de igrejas: guardado para abrir o app sem rede.
-        localStorage.setItem("elo-churches", JSON.stringify(list));
-      }),
-    ])
+    // O diretório depende da conta (igrejas da pessoa): carregar após o token.
+    loadToken()
+      .then(() => Promise.all([refresh(), reloadChurches()]))
       .catch((e) => notify(e.message))
       .finally(() => setBusy(false));
   }, []);
@@ -173,12 +170,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem("elo-pending-logout");
       announce();
       await refresh();
+      await reloadChurches().catch(() => {});
       notify("Perfil de demonstração conectado.");
     } catch (e) {
       await refresh().catch(() => {});
       throw e;
     }
   };
+  async function reloadChurches() {
+    const list = await api<Church[]>("/churches");
+    setChurches(list);
+    // Igrejas da pessoa e diretório público: guardados para abrir o app sem rede.
+    localStorage.setItem("elo-churches", JSON.stringify(list));
+    return list;
+  }
   const startEmail = async (email: string) => {
     await send("/auth/email/start", { email });
   };
@@ -193,6 +198,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem("elo-pending-logout");
       announce();
       await refresh();
+      await reloadChurches().catch(() => {});
       return result.needsProfile;
     } catch (e) {
       await refresh().catch(() => {});
@@ -203,12 +209,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await send("/me", { displayName }, "PATCH");
     await refresh();
   };
+  // Ao sair, igrejas privadas da pessoa não podem continuar visíveis no aparelho.
+  const forgetPrivateChurches = () =>
+    reloadChurches().catch(() => {
+      setChurches([]);
+      localStorage.removeItem("elo-churches");
+    });
   const deleteAccount = async () => {
     await send("/me", { confirm: true }, "DELETE");
     await forgetAll();
     localStorage.removeItem("elo-pending-logout");
     clearIdentity();
     announce();
+    await forgetPrivateChurches();
     notify("Sua conta e seus registros pessoais foram excluídos.");
   };
   const logout = async () => {
@@ -217,9 +230,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     clearIdentity();
     try {
       await revokePending();
+      await forgetPrivateChurches();
       announce();
       notify("Você saiu. Seus registros pessoais estão protegidos.");
     } catch {
+      setChurches([]);
+      localStorage.removeItem("elo-churches");
       notify(
         "Você saiu deste aparelho. A sessão será encerrada no servidor quando a conexão voltar.",
       );
@@ -246,6 +262,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         deleteAccount,
         logout,
         refresh,
+        reloadChurches,
         notify,
         busy,
       }}
