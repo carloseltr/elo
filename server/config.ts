@@ -27,6 +27,8 @@ export type ServerConfig = {
   stores: { appStore: string | null; playStore: string | null };
   supportEmail: string | null;
   reviewLogin: { email: string; code: string } | null;
+  trialDays: number;
+  platformAdmins: string[];
 };
 
 export class ConfigError extends Error {
@@ -108,6 +110,13 @@ export function loadConfig(
         "REVIEW_LOGIN_CODE deve ter 6 dígitos, sem repetições ou sequências.",
       );
   }
+  if (
+    env.TRIAL_DAYS &&
+    (!/^\d+$/.test(env.TRIAL_DAYS) ||
+      +env.TRIAL_DAYS < 1 ||
+      +env.TRIAL_DAYS > 90)
+  )
+    problems.push("TRIAL_DAYS deve ser um número de 1 a 90.");
   for (const name of ["APP_STORE_URL", "PLAY_STORE_URL"])
     if (env[name] && !/^https:\/\//.test(env[name]!))
       problems.push(`${name} deve usar HTTPS.`);
@@ -159,6 +168,8 @@ export function loadConfig(
     serveWeb: !production,
     mail,
     supportEmail: env.SUPPORT_EMAIL?.trim() || null,
+    trialDays: Number(env.TRIAL_DAYS || 14),
+    platformAdmins: list(env.PLATFORM_ADMIN_EMAILS).map((e) => e.toLowerCase()),
     reviewLogin: env.REVIEW_LOGIN_EMAIL
       ? {
           email: env.REVIEW_LOGIN_EMAIL.trim().toLowerCase(),

@@ -1,4 +1,5 @@
 import type { DB } from "../db";
+import { requireActiveChurch } from "../church/accounts";
 import type { Membership, Role, Identity } from "../../src/shared/contracts";
 export class HttpError extends Error {
   constructor(
@@ -55,5 +56,7 @@ export function requireRole(
     !roles.some((r) => m.roles.includes(r))
   )
     throw new HttpError(403, "Você não tem permissão para esta ação.");
+  // Ações da liderança dependem de teste vigente ou assinatura ativa.
+  if (roles.length) requireActiveChurch(db, churchId);
   return m;
 }

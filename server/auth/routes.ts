@@ -250,6 +250,7 @@ export function deleteAccount(db: DB, userId: string) {
       "DELETE FROM user_blocks WHERE user_id=? OR blocked_id=?",
       "UPDATE reports SET reporter_id=NULL WHERE reporter_id=?",
       "UPDATE reports SET resolved_by=NULL WHERE resolved_by=?",
+      "UPDATE church_invite_codes SET created_by=NULL WHERE created_by=?",
       // Registros históricos da igreja permanecem, sem identificar a pessoa.
       "UPDATE prayers SET moderator_id=NULL WHERE moderator_id=?",
       "UPDATE worship SET operator_id=NULL WHERE operator_id=?",

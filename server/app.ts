@@ -13,6 +13,7 @@ import { personalRoutes } from "./personal/routes";
 import { communityRoutes } from "./community/routes";
 import { adminRoutes } from "./admin/routes";
 import { safetyRoutes } from "./community/safety";
+import { churchAccountRoutes } from "./church/accounts";
 import {
   DEMO_SESSION_MS,
   SESSION_COOKIE,
@@ -128,14 +129,6 @@ export function createApp(options: AppOptions) {
     s.clearCookie(SESSION_COOKIE, { path: "/" });
     s.json({ ok: true });
   });
-  app.get("/api/churches", (_q, s) =>
-    s.json(
-      db
-        .prepare("SELECT data FROM churches")
-        .all()
-        .map((r) => JSON.parse(String(r.data))),
-    ),
-  );
   app.post("/api/churches/:churchId/membership", (q, s) => {
     const u = requireIdentity(getIdentity(db, q));
     const church = String(q.params.churchId);
@@ -162,6 +155,13 @@ export function createApp(options: AppOptions) {
     );
   });
   app.use("/api", authRoutes(db, mailer, options.reviewLogin ?? null));
+  app.use(
+    "/api",
+    churchAccountRoutes(db, {
+      trialDays: options.trialDays ?? 14,
+      platformAdmins: options.platformAdmins ?? [],
+    }),
+  );
   app.use("/api", adminRoutes(db));
   app.use("/api", safetyRoutes(db));
   app.use("/api", contentRoutes(db));

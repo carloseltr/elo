@@ -17,7 +17,14 @@ export const churchInput = z.object({
   adminEmail: z.string().trim().toLowerCase().pipe(z.email()),
 });
 
-const LEADERSHIP = ["admin", "operator", "editor", "member"];
+export const LEADERSHIP = ["admin", "operator", "editor", "member"];
+export const initialsFor = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((w) => w.length > 2)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("") || name[0].toUpperCase();
 
 /**
  * Operação da administração da plataforma (executada no servidor):
@@ -45,10 +52,9 @@ export function createChurchWithInvite(db: DB, raw: unknown) {
   let user: { id: string } | undefined;
   db.exec("BEGIN IMMEDIATE");
   try {
-    db.prepare("INSERT INTO churches VALUES (?,?)").run(
-      church.id,
-      JSON.stringify(church),
-    );
+    db.prepare(
+      "INSERT INTO churches (id,data,status,created_at) VALUES (?,?,'active',?)",
+    ).run(church.id, JSON.stringify(church), new Date().toISOString());
     user = db
       .prepare("SELECT id FROM users WHERE email=?")
       .get(input.adminEmail) as { id: string } | undefined;

@@ -41,9 +41,41 @@ function migrate(db: DatabaseSync) {
       throw e;
     }
   }
+  if (version < 2) {
+    db.exec("BEGIN");
+    try {
+      // Conta comercial da igreja. Igrejas existentes continuam ativas e fora do diretório.
+      const columns = db.prepare("PRAGMA table_info(churches)").all();
+      const add = (name: string, sql: string) => {
+        if (!columns.some((c) => c.name === name))
+          db.exec("ALTER TABLE churches ADD COLUMN " + sql);
+      };
+      add("status", "status TEXT NOT NULL DEFAULT 'active'");
+      add("trial_ends_at", "trial_ends_at INTEGER");
+      add("plan", "plan TEXT");
+      add("listed", "listed INTEGER NOT NULL DEFAULT 0");
+      add("created_by", "created_by TEXT");
+      add("created_at", "created_at TEXT");
+      db.exec("PRAGMA user_version=2");
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
 }
 export function seedDb(db: DB) {
-  if (db.prepare("SELECT id FROM churches LIMIT 1").get()) return;
+  // Igrejas fictícias da demonstração aparecem no diretório.
+  const listDemo = () =>
+    db
+      .prepare(
+        "UPDATE churches SET listed=1,status='active' WHERE id IN ('esperanca','caminho')",
+      )
+      .run();
+  if (db.prepare("SELECT id FROM churches LIMIT 1").get()) {
+    listDemo();
+    return;
+  }
   const churches = [
     {
       id: "esperanca",
@@ -61,7 +93,7 @@ export function seedDb(db: DB) {
     },
   ];
   for (const c of churches)
-    db.prepare("INSERT INTO churches VALUES (?,?)").run(
+    db.prepare("INSERT INTO churches (id,data) VALUES (?,?)").run(
       c.id,
       JSON.stringify(c),
     );
@@ -224,4 +256,5 @@ export function seedDb(db: DB) {
         createdAt: new Date().toISOString(),
       }),
     );
+  listDemo();
 }
