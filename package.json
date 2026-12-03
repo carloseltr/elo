@@ -21,7 +21,8 @@
     "test:e2e:native": "playwright test -c playwright.native.config.ts",
     "db:backup": "tsx scripts/db-backup.ts",
     "native:configure": "node scripts/configure-native.mjs",
-    "native:assets": "node scripts/generate-native-assets.mjs"
+    "native:assets": "node scripts/generate-native-assets.mjs",
+    "launch:check": "tsx scripts/launch-check.ts"
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "8.0.1",

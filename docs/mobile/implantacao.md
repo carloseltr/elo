@@ -74,3 +74,7 @@ O build de produção é recusado sem API HTTPS, sem contato de suporte ou com a
 4. Crie o webhook `https://SEU_DOMINIO/api/billing/webhook` com `checkout.session.completed` e `customer.subscription.created/updated/deleted`; copie o `whsec_...` para `STRIPE_WEBHOOK_SECRET`.
 5. Teste primeiro com chaves `sk_test_` fora de produção (`ELO_ENV` diferente de `production`), usando o cartão de teste do Stripe.
 6. A página inicial `/` passa a ser o site de vendas; os contatos aparecem em `/app/plataforma` para os e-mails de `PLATFORM_ADMIN_EMAILS`.
+
+## Antes de lançar
+- `npm run launch:check` (com as variáveis de produção) lista o que impede o lançamento e o que está pendente, sem acessar a rede.
+- Lembretes do fim do teste: em produção, a API envia e-mail à administração 3 dias antes e no fim do teste (uma vez cada).

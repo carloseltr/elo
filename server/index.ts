@@ -14,6 +14,16 @@ try {
   throw error;
 }
 const app = createApp(config);
+// Lembretes do fim do teste: na partida e a cada 6 horas (instância única).
+const { sendTrialReminders } = await import("./billing/reminders");
+const remind = () =>
+  sendTrialReminders(app.locals.db, app.locals.mailer, config.publicBaseUrl).catch(
+    (e) => console.error("Lembretes de teste", e),
+  );
+if (config.env === "production") {
+  void remind();
+  setInterval(remind, 6 * 3_600_000).unref();
+}
 if (!config.serveWeb) {
   // Produção: API + site de vendas. Os apps levam a interface dentro do pacote.
   if (config.servePanel) {

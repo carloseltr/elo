@@ -20,7 +20,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY server ./server
 COPY src/shared ./src/shared
-COPY scripts/church-create.ts scripts/db-backup.ts ./scripts/
+COPY scripts/church-create.ts scripts/db-backup.ts scripts/launch-check.ts ./scripts/
 COPY --from=web /build/dist ./dist
 RUN mkdir -p /data && chown node:node /data
 USER node

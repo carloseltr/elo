@@ -57,6 +57,7 @@ export function createApp(options: AppOptions) {
     options.mailer !== undefined
       ? options.mailer
       : createMailer(options.mail ?? { transport: "none" });
+  app.locals.mailer = mailer;
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     res.set("X-Content-Type-Options", "nosniff");
