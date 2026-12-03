@@ -29,7 +29,45 @@ export type ServerConfig = {
   reviewLogin: { email: string; code: string } | null;
   trialDays: number;
   platformAdmins: string[];
+  billing: BillingConfig | null;
+  /** Serve o painel web da liderança em /app (produção). */
+  servePanel: boolean;
 };
+
+export type BillingPlan = {
+  id: string;
+  name: string;
+  priceId: string;
+  /** Texto exibido (ex.: "R$ 99/mês"); o valor cobrado vem do preço no Stripe. */
+  priceLabel: string;
+  features: string[];
+};
+export type BillingConfig = {
+  secretKey: string;
+  webhookSecret: string;
+  plans: BillingPlan[];
+};
+
+function parsePlans(raw: string, problems: string[]): BillingPlan[] {
+  try {
+    const plans = JSON.parse(raw) as BillingPlan[];
+    if (!Array.isArray(plans) || !plans.length) throw new Error();
+    for (const p of plans)
+      if (
+        !/^[a-z0-9-]{2,30}$/.test(p.id) ||
+        !p.name ||
+        !/^price_[A-Za-z0-9]+$/.test(p.priceId) ||
+        !p.priceLabel
+      )
+        throw new Error();
+    return plans.map((p) => ({ ...p, features: p.features ?? [] }));
+  } catch {
+    problems.push(
+      'BILLING_PLANS deve ser JSON: [{"id","name","priceId":"price_...","priceLabel","features":[]}].',
+    );
+    return [];
+  }
+}
 
 export class ConfigError extends Error {
   constructor(public problems: string[]) {
@@ -128,6 +166,22 @@ export function loadConfig(
   for (const fp of list(env.ANDROID_SHA256_CERT_FINGERPRINTS))
     if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(fp))
       problems.push(`Impressão digital SHA-256 inválida: ${fp}.`);
+  let billing: BillingConfig | null = null;
+  if (env.STRIPE_SECRET_KEY || env.STRIPE_WEBHOOK_SECRET || env.BILLING_PLANS) {
+    if (!/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/.test(env.STRIPE_SECRET_KEY || ""))
+      problems.push("STRIPE_SECRET_KEY ausente ou inválida.");
+    if (!/^whsec_[A-Za-z0-9]+$/.test(env.STRIPE_WEBHOOK_SECRET || ""))
+      problems.push("STRIPE_WEBHOOK_SECRET ausente ou inválido.");
+    if (production && /_test_/.test(env.STRIPE_SECRET_KEY || ""))
+      problems.push("Produção não aceita chave de teste do Stripe.");
+    billing = {
+      secretKey: env.STRIPE_SECRET_KEY || "",
+      webhookSecret: env.STRIPE_WEBHOOK_SECRET || "",
+      plans: parsePlans(env.BILLING_PLANS || "", problems),
+    };
+    if (billing.plans.length && !publicBaseUrl)
+      problems.push("A cobrança exige PUBLIC_BASE_URL (retorno do checkout).");
+  }
   if (production) {
     if (demoMode)
       problems.push(
@@ -166,6 +220,8 @@ export function loadConfig(
     publicBaseUrl,
     allowedOrigins: [...new Set([...NATIVE_ORIGINS, ...extraOrigins])],
     serveWeb: !production,
+    servePanel: production && env.SERVE_PANEL === "true",
+    billing,
     mail,
     supportEmail: env.SUPPORT_EMAIL?.trim() || null,
     trialDays: Number(env.TRIAL_DAYS || 14),

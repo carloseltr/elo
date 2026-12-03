@@ -16,6 +16,7 @@ import { PrivacyPage } from "./features/legal/PrivacyPage";
 import { InvitePage } from "./features/church/InvitePage";
 import { ChurchSignupPage } from "./features/church/ChurchSignupPage";
 import { PlatformPage } from "./features/church/PlatformPage";
+import { BillingPage } from "./features/church/BillingPage";
 import { Empty, PageTitle } from "./components/UI";
 import { useSession } from "./app/SessionProvider";
 import { nativeBuild, supportEmail } from "./shared/platform";
@@ -40,6 +41,7 @@ export function App() {
         <Route path="convite/:code" element={<InvitePage />} />
         <Route path="cadastrar-igreja" element={<ChurchSignupPage />} />
         <Route path="plataforma" element={<PlatformPage />} />
+        <Route path="assinatura" element={<BillingPage />} />
         <Route
           path="*"
           element={

@@ -29,13 +29,13 @@ import { useSession } from "./SessionProvider";
 import { send } from "../shared/api";
 import { Modal } from "../components/UI";
 import { InstallPrompt, OfflineNotice } from "../components/InstallPrompt";
-import { apiBase, channel, nativeBuild } from "../shared/platform";
+import { apiBase, channel, nativeBuild, panelMode } from "../shared/platform";
 import { AccountModal } from "./AccountModal";
 import { WelcomePage } from "../features/church/WelcomePage";
 
 /** Telas que funcionam sem uma igreja selecionada. */
 const CHURCHLESS =
-  /^\/(culto|biblia|sobre|privacidade|convite|cadastrar-igreja|plataforma|meu-espaco)(\/|$)/;
+  /^\/(culto|biblia|sobre|privacidade|convite|cadastrar-igreja|plataforma|meu-espaco|assinatura)(\/|$)/;
 
 /** Pede a abertura da janela de conta a partir de qualquer tela. */
 export const OPEN_ACCOUNT_EVENT = "elo:open-account";
@@ -150,6 +150,12 @@ export function AppShell() {
                 Administrar igreja
               </NavLink>
             )}
+            {can("admin") && !nativeBuild && !me.demoMode && (
+              <NavLink to="/assinatura">
+                <Settings2 size={19} />
+                Assinatura
+              </NavLink>
+            )}
           </div>
         )}
         <div className="sidebar-bottom">
@@ -238,6 +244,12 @@ export function AppShell() {
             <p className="muted" role="status">
               Carregando…
             </p>
+          ) : panelMode &&
+            !me.demoMode &&
+            church.id &&
+            !can("admin") &&
+            !CHURCHLESS.test(location.pathname) ? (
+            <PanelOnlyLeadership />
           ) : !church.id && !CHURCHLESS.test(location.pathname) ? (
             <WelcomePage />
           ) : (
@@ -438,5 +450,22 @@ function MembershipRequest() {
     >
       {sent ? "Solicitação enviada" : "Solicitar vínculo com esta igreja"}
     </button>
+  );
+}
+
+/** O painel web é da liderança; membros usam os apps das lojas. */
+function PanelOnlyLeadership() {
+  return (
+    <section className="welcome-card" role="status">
+      <h2>Painel da liderança</h2>
+      <p>
+        Este endereço é usado pela administração da igreja. Para acompanhar o
+        culto, ler a Bíblia e participar da comunidade, use o aplicativo Elo no
+        seu celular.
+      </p>
+      <p>
+        <Link to="/cadastrar-igreja">Cadastrar uma nova igreja</Link>
+      </p>
+    </section>
   );
 }

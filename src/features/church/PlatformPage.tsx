@@ -124,6 +124,66 @@ export function PlatformPage() {
           </article>
         ))}
       </div>
+      <Leads />
+    </>
+  );
+}
+
+type Lead = {
+  id: number;
+  name: string;
+  email: string;
+  church: string;
+  city: string;
+  size: string | null;
+  message: string | null;
+  createdAt: string;
+  handled: boolean;
+};
+
+/** Interessados que deixaram contato no site. */
+function Leads() {
+  const { notify } = useSession();
+  const leads = useData<Lead[]>("/platform/leads", []);
+  const mark = async (id: number, handled: boolean) => {
+    try {
+      await send("/platform/leads/" + id, { handled }, "PATCH");
+      leads.reload();
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+  return (
+    <>
+      <h2>Interessados ({leads.data.filter((l) => !l.handled).length} novos)</h2>
+      {!leads.loading && !leads.data.length && (
+        <p className="muted">Nenhum contato recebido pelo site ainda.</p>
+      )}
+      <div className="member-list">
+        {leads.data.map((l) => (
+          <article className="member-row" key={l.id}>
+            <div>
+              <h3>
+                {l.church} · {l.city}
+              </h3>
+              <p>
+                {l.name} · <a href={"mailto:" + l.email}>{l.email}</a>
+                {l.size && " · " + l.size} ·{" "}
+                {new Date(l.createdAt).toLocaleDateString("pt-BR")}
+              </p>
+              {l.message && <p>{l.message}</p>}
+            </div>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={l.handled}
+                onChange={(e) => mark(l.id, e.target.checked)}
+              />
+              <span>Atendido</span>
+            </label>
+          </article>
+        ))}
+      </div>
     </>
   );
 }

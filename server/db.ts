@@ -63,6 +63,27 @@ function migrate(db: DatabaseSync) {
       throw e;
     }
   }
+  if (version < 3) {
+    db.exec("BEGIN");
+    try {
+      // Cobrança (Stripe) e interessados captados pelo site.
+      const columns = db.prepare("PRAGMA table_info(churches)").all();
+      for (const name of ["stripe_customer_id", "stripe_subscription_id"])
+        if (!columns.some((c) => c.name === name))
+          db.exec(`ALTER TABLE churches ADD COLUMN ${name} TEXT`);
+      db.exec(
+        "CREATE TABLE IF NOT EXISTS billing_events (id TEXT PRIMARY KEY, type TEXT NOT NULL, received_at TEXT NOT NULL)",
+      );
+      db.exec(
+        "CREATE TABLE IF NOT EXISTS leads (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, church TEXT NOT NULL, city TEXT NOT NULL, size TEXT, message TEXT, created_at TEXT NOT NULL, handled INTEGER NOT NULL DEFAULT 0)",
+      );
+      db.exec("PRAGMA user_version=3");
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
 }
 export function seedDb(db: DB) {
   // Igrejas fictícias da demonstração aparecem no diretório.

@@ -26,6 +26,9 @@ import { authRoutes, setSessionCookie } from "./auth/routes";
 import { createMailer, type Mailer } from "./auth/mailer";
 import { NATIVE_ORIGINS } from "./config";
 import { appLinkRoutes, landingRoutes } from "./links";
+import { billingRoutes, billingWebhook } from "./billing/routes";
+import type { StripeGateway } from "./billing/stripe";
+import { siteRoutes } from "./site";
 import {
   HttpError,
   requireIdentity,
@@ -36,6 +39,8 @@ export type AppOptions = Pick<ServerConfig, "dbPath" | "demoMode"> &
   Partial<Omit<ServerConfig, "dbPath" | "demoMode">> & {
     /** Substitui o transporte configurado (testes). */
     mailer?: Mailer | null;
+    /** Substitui o cliente do Stripe (testes). */
+    stripe?: StripeGateway;
   };
 export function createApp(options: AppOptions) {
   const db = openDb(options.dbPath);
@@ -44,6 +49,8 @@ export function createApp(options: AppOptions) {
   app.locals.db = db;
   app.disable("x-powered-by");
   app.set("trust proxy", options.trustProxy ?? false);
+  // Webhook do Stripe antes do JSON: a assinatura é conferida sobre o corpo bruto.
+  app.use(billingWebhook(db, options.billing ?? null));
   app.use(express.json({ limit: "64kb" }));
   const allowedOrigins = new Set(options.allowedOrigins ?? NATIVE_ORIGINS);
   const mailer =
@@ -164,6 +171,14 @@ export function createApp(options: AppOptions) {
       platformAdmins: options.platformAdmins ?? [],
     }),
   );
+  app.use(
+    "/api",
+    billingRoutes(db, {
+      config: options.billing ?? null,
+      publicBaseUrl: options.publicBaseUrl ?? null,
+      gateway: options.stripe,
+    }),
+  );
   app.use("/api", adminRoutes(db));
   app.use("/api", safetyRoutes(db));
   app.use("/api", contentRoutes(db));
@@ -185,13 +200,23 @@ export function createApp(options: AppOptions) {
     ),
   );
   // Somente API (produção): página leve para links do culto, sem a interface web.
-  if (options.serveWeb === false)
+  if (options.serveWeb === false) {
+    app.use(
+      siteRoutes(db, {
+        plans: options.billing?.plans ?? [],
+        stores: options.stores ?? { appStore: null, playStore: null },
+        supportEmail: options.supportEmail ?? null,
+        trialDays: options.trialDays ?? 14,
+        panel: !!options.servePanel,
+      }),
+    );
     app.use(
       landingRoutes(
         options.stores ?? { appStore: null, playStore: null },
         options.supportEmail ?? null,
       ),
     );
+  }
   app.use((error: unknown, _q: Request, s: Response, _n: NextFunction) => {
     if (
       error instanceof SyntaxError &&

@@ -3,7 +3,7 @@ import type { AppLinksConfig } from "./config";
 import { renderPolicy } from "../src/shared/legal";
 
 const CODE = /^[A-Za-z0-9]{3,12}$/;
-const escape = (s: string) =>
+export const escape = (s: string) =>
   s.replace(
     /[&<>"']/g,
     (c) =>
@@ -137,14 +137,6 @@ export function landingRoutes(
                 sec.paragraphs.map((p) => `<p>${escape(p)}</p>`).join(""),
             )
             .join(""),
-      ),
-    );
-  });
-  r.get("/", (_q, s) => {
-    s.type("html").send(
-      page(
-        "Elo",
-        `<h1>Elo · Fé que nos aproxima</h1><p>Culto conectado, aprendizado e comunidade para a sua igreja.</p>${storeList()}`,
       ),
     );
   });

@@ -17,3 +17,10 @@ export const linkBase =
 /** Contato de suporte e privacidade exibido no app (exigido pelas lojas). */
 export const supportEmail = (env.VITE_SUPPORT_EMAIL || "").trim() || null;
 export const apiUrl = (path: string) => apiBase + "/api" + path;
+/** Painel web da liderança servido pela API em /app (produção). */
+export const PANEL_BASE = "/app";
+export const panelMode =
+  !nativeBuild &&
+  typeof location !== "undefined" &&
+  (location.pathname === PANEL_BASE ||
+    location.pathname.startsWith(PANEL_BASE + "/"));

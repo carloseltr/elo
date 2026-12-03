@@ -1,5 +1,7 @@
 import { useSession } from "../../app/SessionProvider";
+import { Link } from "react-router-dom";
 import { useData } from "../../shared/api";
+import { nativeBuild } from "../../shared/platform";
 
 export type ChurchAccount = {
   churchId: string;
@@ -34,6 +36,13 @@ export function AccountBanner() {
           : a.status === "past_due"
             ? "Há um pagamento pendente. Regularize para evitar a suspensão."
             : "A assinatura desta igreja está inativa. A condução do culto e as publicações estão pausadas."}
+      {/* Nos apps não há compra nem link para pagamento externo. */}
+      {!nativeBuild && (
+        <>
+          {" "}
+          <Link to="/assinatura">Ver assinatura</Link>
+        </>
+      )}
     </p>
   );
 }

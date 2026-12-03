@@ -10,11 +10,11 @@ import "@fontsource/lora/500.css";
 import { SessionProvider } from "./app/SessionProvider";
 import { NativeBridge } from "./app/NativeBridge";
 import { App } from "./App";
-import { nativeBuild } from "./shared/platform";
+import { PANEL_BASE, nativeBuild, panelMode } from "./shared/platform";
 import "./app/styles.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={panelMode ? PANEL_BASE : undefined}>
       <NativeBridge />
       <SessionProvider>
         <App />
@@ -24,7 +24,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 );
 
 // Service worker apenas na versão web local; o app leva os arquivos no pacote.
-if (import.meta.env.PROD && !nativeBuild && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && !nativeBuild && !panelMode && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/sw.js")

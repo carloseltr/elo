@@ -332,6 +332,27 @@ export function churchAccountRoutes(
       })),
     );
   });
+  /** Interessados captados pelo site de vendas. */
+  r.get("/platform/leads", (q, s) => {
+    requirePlatform(q);
+    s.json(
+      db
+        .prepare(
+          "SELECT id,name,email,church,city,size,message,created_at AS createdAt,handled FROM leads ORDER BY id DESC LIMIT 500",
+        )
+        .all()
+        .map((l) => ({ ...l, handled: !!l.handled })),
+    );
+  });
+  r.patch("/platform/leads/:id", (q, s) => {
+    requirePlatform(q);
+    const { handled } = z.object({ handled: z.boolean() }).parse(q.body);
+    const out = db
+      .prepare("UPDATE leads SET handled=? WHERE id=?")
+      .run(Number(handled), Number(q.params.id));
+    if (!out.changes) throw new HttpError(404, "Contato não encontrado.");
+    s.json({ ok: true });
+  });
   r.patch("/platform/churches/:churchId", (q, s) => {
     requirePlatform(q);
     const church = String(q.params.churchId);

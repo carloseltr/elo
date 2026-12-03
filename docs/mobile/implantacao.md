@@ -66,3 +66,11 @@ O build de produção é recusado sem API HTTPS, sem contato de suporte ou com a
 3. Login por e-mail recebendo o código real.
 4. Dois aparelhos: publicação do culto percebida em até 2 s em rede estável.
 5. Reinício do serviço preserva dados (volume).
+
+## Painel web, cobrança e site de vendas
+1. `SERVE_PANEL=true` publica o painel da liderança em `https://SEU_DOMINIO/app` (a imagem já inclui `dist`).
+2. No Stripe (conta do proprietário): crie o produto e os preços recorrentes; copie os `price_...` para `BILLING_PLANS`.
+3. Ative o portal do cliente no Stripe (cancelamento, troca de cartão, faturas).
+4. Crie o webhook `https://SEU_DOMINIO/api/billing/webhook` com `checkout.session.completed` e `customer.subscription.created/updated/deleted`; copie o `whsec_...` para `STRIPE_WEBHOOK_SECRET`.
+5. Teste primeiro com chaves `sk_test_` fora de produção (`ELO_ENV` diferente de `production`), usando o cartão de teste do Stripe.
+6. A página inicial `/` passa a ser o site de vendas; os contatos aparecem em `/app/plataforma` para os e-mails de `PLATFORM_ADMIN_EMAILS`.

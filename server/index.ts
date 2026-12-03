@@ -15,7 +15,14 @@ try {
 }
 const app = createApp(config);
 if (!config.serveWeb) {
-  // Produção: somente API. Os apps levam a interface dentro do pacote.
+  // Produção: API + site de vendas. Os apps levam a interface dentro do pacote.
+  if (config.servePanel) {
+    // Painel web da liderança em /app (cadastro da igreja, administração, assinatura).
+    app.use(express.static(resolve("dist"), { index: false }));
+    app.get(/^\/app(\/.*)?$/, (_req, res) =>
+      res.sendFile(resolve("dist/index.html")),
+    );
+  }
 } else if (process.env.NODE_ENV === "production") {
   app.use(express.static(resolve("dist")));
   app.use((_req, res) => res.sendFile(resolve("dist/index.html")));
